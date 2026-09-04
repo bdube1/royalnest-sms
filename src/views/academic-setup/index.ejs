@@ -1,0 +1,94 @@
+<%- include('../partials/header', { title: 'Academic Setup' }) %>
+<h1>Academic Setup</h1>
+<p style="color:#666; font-size:14px;">Manage academic years, terms, and classes here — anything you add shows up in every dropdown across the system immediately. This is a separate system from your website; if you update term dates here, update the matching dates in your website's Contact & Settings too, so both stay aligned.</p>
+
+<% if (saved) { %>
+    <div style="background:#E9F5E9; color:#2e7d32; padding:12px 16px; border-radius:6px; margin-bottom:16px;">✓ Saved.</div>
+<% } %>
+
+<div class="card">
+    <h3>Academic Years</h3>
+    <form method="POST" action="/academic-setup/years" style="display:flex; gap:10px; align-items:flex-end; margin-bottom:16px;">
+        <div>
+            <label style="display:block; font-size:13px; font-weight:600; margin-bottom:4px;">Year</label>
+            <input type="number" name="year" placeholder="2027" min="2000" max="2100" required>
+        </div>
+        <button type="submit" class="btn btn-pink">Add Year</button>
+    </form>
+    <% years.forEach(function(y) { %>
+        <span class="badge badge-active" style="margin-right:6px;"><%= y.year %></span>
+    <% }); %>
+</div>
+
+<div class="card">
+    <h3>Terms</h3>
+    <form method="POST" action="/academic-setup/terms" style="display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap; margin-bottom:16px;">
+        <div>
+            <label style="display:block; font-size:13px; font-weight:600; margin-bottom:4px;">Academic Year</label>
+            <select name="academic_year_id" required>
+                <% years.forEach(function(y) { %><option value="<%= y.id %>"><%= y.year %></option><% }); %>
+            </select>
+        </div>
+        <div>
+            <label style="display:block; font-size:13px; font-weight:600; margin-bottom:4px;">Term</label>
+            <select name="name" required>
+                <option value="Term 1">Term 1</option>
+                <option value="Term 2">Term 2</option>
+                <option value="Term 3">Term 3</option>
+            </select>
+        </div>
+        <div>
+            <label style="display:block; font-size:13px; font-weight:600; margin-bottom:4px;">Start Date</label>
+            <input type="date" name="start_date">
+        </div>
+        <div>
+            <label style="display:block; font-size:13px; font-weight:600; margin-bottom:4px;">End Date</label>
+            <input type="date" name="end_date">
+        </div>
+        <button type="submit" class="btn btn-pink">Add / Update Term</button>
+    </form>
+    <table>
+        <thead><tr><th>Term</th><th>Start</th><th>End</th><th></th></tr></thead>
+        <tbody>
+            <% terms.forEach(function(t) { %>
+                <tr>
+                    <td><%= t.label %></td>
+                    <td><%= t.start_date ? new Date(t.start_date).toLocaleDateString() : '—' %></td>
+                    <td><%= t.end_date ? new Date(t.end_date).toLocaleDateString() : '—' %></td>
+                    <td>
+                        <form method="POST" action="/academic-setup/terms/<%= t.id %>/delete" onsubmit="return confirm('Remove this term? Existing invoices and reports that reference it are not affected.');">
+                            <button type="submit" style="background:none; border:none; color:#c62828; cursor:pointer; font-size:12px;">Remove</button>
+                        </form>
+                    </td>
+                </tr>
+            <% }); %>
+        </tbody>
+    </table>
+</div>
+
+<div class="card">
+    <h3>Classes</h3>
+    <form method="POST" action="/academic-setup/classes" style="display:flex; gap:10px; align-items:flex-end; margin-bottom:16px;">
+        <div>
+            <label style="display:block; font-size:13px; font-weight:600; margin-bottom:4px;">Class Name</label>
+            <input type="text" name="name" placeholder="e.g. Reception" required>
+        </div>
+        <button type="submit" class="btn btn-pink">Add Class</button>
+    </form>
+    <table>
+        <thead><tr><th>Class</th><th></th></tr></thead>
+        <tbody>
+            <% classes.forEach(function(c) { %>
+                <tr>
+                    <td><%= c.name %></td>
+                    <td>
+                        <form method="POST" action="/academic-setup/classes/<%= c.id %>/delete" onsubmit="return confirm('Remove this class? Students already assigned to it keep their current class value, but it will no longer appear as a dropdown option.');">
+                            <button type="submit" style="background:none; border:none; color:#c62828; cursor:pointer; font-size:12px;">Remove</button>
+                        </form>
+                    </td>
+                </tr>
+            <% }); %>
+        </tbody>
+    </table>
+</div>
+<%- include('../partials/footer') %>

@@ -1,0 +1,71 @@
+<%- include('../partials/header', { title: parent ? parent.full_name : 'Add Parent' }) %>
+<h1><%= parent ? parent.full_name : 'Add Parent' %></h1>
+
+<% if (typeof saved !== 'undefined' && saved) { %>
+    <div style="background:#E9F5E9; color:#2e7d32; padding:12px 16px; border-radius:6px; margin-bottom:16px;">✓ Saved.</div>
+<% } %>
+
+<form method="POST" action="<%= parent ? '/parents/' + parent.id : '/parents' %>">
+    <div class="form-grid">
+        <div>
+            <label>Full Name</label>
+            <input type="text" name="full_name" value="<%= parent ? parent.full_name : '' %>" required>
+        </div>
+        <div>
+            <label>Email</label>
+            <input type="email" name="email" value="<%= parent ? (parent.email || '') : '' %>">
+        </div>
+        <div>
+            <label>Phone</label>
+            <input type="text" name="phone" value="<%= parent ? (parent.phone || '') : '' %>">
+        </div>
+        <div>
+            <label>Relationship</label>
+            <select name="relationship">
+                <option value="">— Not set —</option>
+                <option value="Mother" <%= parent && parent.relationship === 'Mother' ? 'selected' : '' %>>Mother</option>
+                <option value="Father" <%= parent && parent.relationship === 'Father' ? 'selected' : '' %>>Father</option>
+                <option value="Legal Guardian" <%= parent && parent.relationship === 'Legal Guardian' ? 'selected' : '' %>>Legal Guardian</option>
+            </select>
+        </div>
+    </div>
+
+    <% if (children && children.length > 0) { %>
+    <div class="card">
+        <h3>Children</h3>
+        <% children.forEach(function(c) { %>
+            <p><a href="/students/<%= c.id %>/view"><%= c.student_number ? c.student_number + ' — ' : '' %><%= c.full_name %></a> (<%= c.class || 'No class set' %>) — <span class="badge badge-<%= c.status.toLowerCase() %>"><%= c.status %></span></p>
+        <% }); %>
+    </div>
+    <% } %>
+
+    <% if (parent) { %>
+    <div class="card">
+        <h3>Parent Portal Access</h3>
+        <% if (typeof invited !== 'undefined' && invited) { %>
+            <p style="color:#2e7d32;">✓ Invite sent.</p>
+        <% } %>
+        <p>
+            Status:
+            <% if (parent.password_hash) { %>
+                <span class="badge badge-active">Portal account set up</span>
+            <% } else { %>
+                <span class="badge badge-withdrawn">Not yet set up</span>
+            <% } %>
+        </p>
+    </div>
+    <% } %>
+
+    <button type="submit" class="btn btn-pink">Save</button>
+    <a href="/parents" class="btn btn-outline">Back to Parents</a>
+</form>
+
+<% if (parent) { %>
+    <form method="POST" action="/parents/<%= parent.id %>/invite" style="margin-top:12px; display:inline-block;">
+        <button type="submit" class="btn btn-outline" <%= parent.email ? '' : 'disabled title="Add an email address first"' %>>
+            <%= parent.password_hash ? 'Resend Portal Invite' : 'Send Portal Invite' %>
+        </button>
+    </form>
+<% } %>
+
+<%- include('../partials/footer') %>

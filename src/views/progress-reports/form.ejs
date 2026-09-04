@@ -1,0 +1,51 @@
+<%- include('../partials/header', { title: 'Progress Report — ' + student.full_name }) %>
+<h1>Progress Report — <%= student.full_name %></h1>
+
+<% if (typeof saved !== 'undefined' && saved) { %>
+    <div style="background:#E9F5E9; color:#2e7d32; padding:12px 16px; border-radius:6px; margin-bottom:16px;">✓ Saved.</div>
+<% } %>
+
+<% if (report) { %>
+    <p>
+        <span class="badge badge-<%= report.status === 'Released' ? 'active' : 'reviewed' %>"><%= report.status %></span>
+        <% if (report.status === 'Released') { %>
+            Released by <%= report.released_by_name %> on <%= new Date(report.released_at).toLocaleString() %>
+        <% } %>
+    </p>
+<% } %>
+
+<form method="POST" action="/progress-reports/students/<%= student.id %>">
+    <div class="form-grid">
+        <div>
+            <label>Term</label>
+            <input type="text" name="term" value="<%= report ? report.term : (typeof term !== 'undefined' ? term : '') %>" placeholder="e.g. Term 1, 2026" required <%= report ? 'readonly' : '' %>>
+        </div>
+    </div>
+    <div class="card">
+        <h3>Developmental Milestones</h3>
+        <label style="display:block; font-size:13px; font-weight:600; margin-bottom:4px;">Social Skills</label>
+        <textarea name="social_skills" rows="3" style="width:100%; margin-bottom:12px;" <%= report && report.status === 'Released' ? 'disabled' : '' %>><%= report ? (report.social_skills || '') : '' %></textarea>
+
+        <label style="display:block; font-size:13px; font-weight:600; margin-bottom:4px;">Motor Skills</label>
+        <textarea name="motor_skills" rows="3" style="width:100%; margin-bottom:12px;" <%= report && report.status === 'Released' ? 'disabled' : '' %>><%= report ? (report.motor_skills || '') : '' %></textarea>
+
+        <label style="display:block; font-size:13px; font-weight:600; margin-bottom:4px;">Language Skills</label>
+        <textarea name="language_skills" rows="3" style="width:100%; margin-bottom:12px;" <%= report && report.status === 'Released' ? 'disabled' : '' %>><%= report ? (report.language_skills || '') : '' %></textarea>
+
+        <label style="display:block; font-size:13px; font-weight:600; margin-bottom:4px;">Teacher Comment</label>
+        <textarea name="teacher_comment" rows="4" style="width:100%;" <%= report && report.status === 'Released' ? 'disabled' : '' %>><%= report ? (report.teacher_comment || '') : '' %></textarea>
+    </div>
+
+    <% if (!report || report.status !== 'Released') { %>
+        <button type="submit" class="btn btn-pink">Save Draft</button>
+    <% } %>
+    <a href="/progress-reports" class="btn btn-outline">Back</a>
+</form>
+
+<% if (report && report.status !== 'Released' && typeof user !== 'undefined' && user && user.role === 'admin') { %>
+    <form method="POST" action="/progress-reports/<%= report.id %>/release" style="margin-top:12px;" onsubmit="return confirm('Release this report? Once released, it can no longer be edited.');">
+        <button type="submit" class="btn btn-outline">Release Report</button>
+    </form>
+<% } %>
+
+<%- include('../partials/footer') %>

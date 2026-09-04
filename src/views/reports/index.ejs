@@ -1,0 +1,90 @@
+<%- include('../partials/header', { title: 'Reports' }) %>
+<h1>Reports</h1>
+<p style="color:#666; font-size:14px;">Preview a report on screen, or export it directly as CSV, Excel, or PDF using the links next to each filter form.</p>
+
+<div class="card">
+    <h3>Students</h3>
+    <form method="GET" action="/reports/students" style="display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap;">
+        <div>
+            <label style="display:block; font-size:13px; font-weight:600;">Status</label>
+            <select name="status">
+                <option value="">All</option>
+                <option value="Active">Active</option>
+                <option value="Withdrawn">Withdrawn</option>
+                <option value="Graduated">Graduated</option>
+            </select>
+        </div>
+        <div>
+            <label style="display:block; font-size:13px; font-weight:600;">Registered From</label>
+            <input type="date" name="date_from">
+        </div>
+        <div>
+            <label style="display:block; font-size:13px; font-weight:600;">Registered To</label>
+            <input type="date" name="date_to">
+        </div>
+        <button type="submit" class="btn btn-pink">Preview</button>
+    </form>
+</div>
+
+<div class="card">
+    <h3>Applications</h3>
+    <form method="GET" action="/reports/applications" style="display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap;">
+        <div>
+            <label style="display:block; font-size:13px; font-weight:600;">Status</label>
+            <select name="status">
+                <option value="">All</option>
+                <option value="New">New</option>
+                <option value="Reviewed">Reviewed</option>
+                <option value="Accepted">Accepted</option>
+                <option value="Waitlisted">Waitlisted</option>
+            </select>
+        </div>
+        <div>
+            <label style="display:block; font-size:13px; font-weight:600;">Received From</label>
+            <input type="date" name="date_from">
+        </div>
+        <div>
+            <label style="display:block; font-size:13px; font-weight:600;">Received To</label>
+            <input type="date" name="date_to">
+        </div>
+        <button type="submit" class="btn btn-pink">Preview</button>
+    </form>
+</div>
+
+<div class="card">
+    <h3>Outstanding Balances</h3>
+    <a href="/reports/outstanding-balances" class="btn btn-pink">Preview</a>
+</div>
+
+<div class="card">
+    <h3>Attendance</h3>
+    <form method="GET" action="/reports/attendance" style="display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap;">
+        <div>
+            <label style="display:block; font-size:13px; font-weight:600;">Class</label>
+            <select name="class">
+                <option value="">All</option>
+                <option value="Baby Room">Baby Room</option>
+                <option value="Nursery">Nursery</option>
+                <option value="ECD">ECD</option>
+            </select>
+        </div>
+        <div>
+            <label style="display:block; font-size:13px; font-weight:600;">From</label>
+            <input type="date" name="date_from">
+        </div>
+        <div>
+            <label style="display:block; font-size:13px; font-weight:600;">To</label>
+            <input type="date" name="date_to">
+        </div>
+        <button type="submit" class="btn btn-pink">Preview</button>
+    </form>
+</div>
+
+<% if (typeof user !== 'undefined' && user && user.role === 'admin') { %>
+<div class="card">
+    <h3>Users</h3>
+    <a href="/reports/users" class="btn btn-pink">Preview</a>
+</div>
+<% } %>
+
+<%- include('../partials/footer') %>

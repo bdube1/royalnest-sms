@@ -1,0 +1,84 @@
+<%- include('../partials/header', { title: invoice.invoice_number }) %>
+<h1><%= invoice.invoice_number %> <span style="font-weight:400; color:#666; font-size:16px;">— <%= student.full_name %></span></h1>
+
+<% if (saved) { %>
+    <div style="background:#E9F5E9; color:#2e7d32; padding:12px 16px; border-radius:6px; margin-bottom:16px;">✓ Payment recorded.</div>
+<% } %>
+
+<div class="balance-summary">
+    <div class="balance-box"><div class="label">Total Invoiced</div><div class="amount">$<%= total.toFixed(2) %></div></div>
+    <div class="balance-box"><div class="label">Total Paid</div><div class="amount" style="color:#2e7d32;">$<%= paid.toFixed(2) %></div></div>
+    <div class="balance-box <%= balance > 0 ? 'owing' : '' %>"><div class="label">Balance</div><div class="amount">$<%= balance.toFixed(2) %></div></div>
+</div>
+
+<p>
+    <span class="badge badge-<%= invoice.status.toLowerCase().replace(/ /g, '-') %>"><%= invoice.status %></span>
+    <% if (invoice.due_date && new Date(invoice.due_date) < new Date() && balance > 0) { %>
+        <span class="badge badge-unpaid">Overdue</span>
+    <% } %>
+    Term: <%= invoice.term %> <% if (invoice.due_date) { %> · Due: <%= new Date(invoice.due_date).toLocaleDateString() %><% } %>
+</p>
+
+<div class="card">
+    <h3>Line Items</h3>
+    <table>
+        <thead><tr><th>Description</th><th>Amount</th></tr></thead>
+        <tbody>
+            <% lineItems.forEach(function(item) { %>
+                <tr><td><%= item.description %></td><td>$<%= parseFloat(item.amount).toFixed(2) %></td></tr>
+            <% }); %>
+        </tbody>
+    </table>
+</div>
+
+<div class="card">
+    <h3>Payments</h3>
+    <% if (payments.length === 0) { %>
+        <p style="color:#666;">No payments recorded yet.</p>
+    <% } else { %>
+        <table>
+            <thead><tr><th>Receipt #</th><th>Date</th><th>Amount</th><th>Method</th><th>Recorded By</th><th></th></tr></thead>
+            <tbody>
+                <% payments.forEach(function(p) { %>
+                    <tr>
+                        <td><%= p.receipt_number %></td>
+                        <td><%= new Date(p.paid_at).toLocaleDateString() %></td>
+                        <td>$<%= parseFloat(p.amount).toFixed(2) %></td>
+                        <td><%= p.method %></td>
+                        <td><%= p.recorded_by_name %></td>
+                        <td><a href="/fees/payments/<%= p.id %>/receipt" target="_blank" class="btn btn-outline" style="padding:4px 10px; font-size:12px;">Download Receipt</a></td>
+                    </tr>
+                <% }); %>
+            </tbody>
+        </table>
+    <% } %>
+
+    <% if (balance > 0) { %>
+    <h3 style="margin-top:20px;">Record a Payment</h3>
+    <form method="POST" action="/fees/invoices/<%= invoice.id %>/payments" style="display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap;">
+        <div>
+            <label style="display:block; font-size:13px; font-weight:600; margin-bottom:4px;">Amount</label>
+            <input type="number" name="amount" step="0.01" min="0.01" max="<%= balance %>" required>
+        </div>
+        <div>
+            <label style="display:block; font-size:13px; font-weight:600; margin-bottom:4px;">Method</label>
+            <select name="method" required>
+                <% paymentMethods.forEach(function(m) { %><option value="<%= m %>"><%= m %></option><% }); %>
+            </select>
+        </div>
+        <div>
+            <label style="display:block; font-size:13px; font-weight:600; margin-bottom:4px;">Date</label>
+            <input type="date" name="paid_at" value="<%= new Date().toISOString().slice(0,10) %>">
+        </div>
+        <div style="flex:1; min-width:180px;">
+            <label style="display:block; font-size:13px; font-weight:600; margin-bottom:4px;">Notes (optional)</label>
+            <input type="text" name="notes" style="width:100%;">
+        </div>
+        <button type="submit" class="btn btn-pink">Record Payment</button>
+    </form>
+    <% } %>
+</div>
+
+<a href="/students/<%= student.id %>" class="btn btn-outline">Back to Student</a>
+<a href="/fees/students/<%= student.id %>/statement" class="btn btn-outline" target="_blank">Download Statement</a>
+<%- include('../partials/footer') %>

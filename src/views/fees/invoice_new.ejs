@@ -1,0 +1,75 @@
+<%- include('../partials/header', { title: 'New Invoice — ' + student.full_name }) %>
+<h1>New Invoice — <%= student.full_name %></h1>
+
+<form method="POST" action="/fees/students/<%= student.id %>/invoices" id="invoice-form">
+    <div class="card">
+        <div style="display:flex; gap:16px; margin-bottom:16px;">
+            <div>
+                <label style="display:block; font-size:13px; font-weight:600; margin-bottom:4px;">Term</label>
+                <select name="term" id="term-select" required>
+                    <option value="">— Select —</option>
+                    <% terms.forEach(function(t) { %><option value="<%= t %>"><%= t %></option><% }); %>
+                </select>
+            </div>
+            <div>
+                <label style="display:block; font-size:13px; font-weight:600; margin-bottom:4px;">Due Date</label>
+                <input type="date" name="due_date">
+            </div>
+            <div>
+                <button type="button" id="pull-structure-btn" class="btn btn-outline" style="margin-top:20px;">Pull items from Fee Structure</button>
+            </div>
+        </div>
+
+        <h3>Line Items</h3>
+        <div id="line-items">
+            <div class="line-item-row" style="display:flex; gap:10px; margin-bottom:8px;">
+                <input type="text" name="item_description" placeholder="Description, e.g. Tuition" style="flex:2;">
+                <input type="number" name="item_amount" placeholder="Amount" step="0.01" min="0" style="flex:1;">
+            </div>
+        </div>
+        <button type="button" id="add-row-btn" class="btn btn-outline" style="margin-top:8px;">+ Add another line</button>
+    </div>
+
+    <button type="submit" class="btn btn-pink">Create Invoice</button>
+    <a href="/students/<%= student.id %>" class="btn btn-outline">Cancel</a>
+</form>
+
+<script>
+    var studentClass = <%- JSON.stringify(student.class || '') %>;
+
+    document.getElementById('add-row-btn').addEventListener('click', function() {
+        var container = document.getElementById('line-items');
+        var row = document.createElement('div');
+        row.className = 'line-item-row';
+        row.style.cssText = 'display:flex; gap:10px; margin-bottom:8px;';
+        row.innerHTML = '<input type="text" name="item_description" placeholder="Description" style="flex:2;">' +
+                         '<input type="number" name="item_amount" placeholder="Amount" step="0.01" min="0" style="flex:1;">';
+        container.appendChild(row);
+    });
+
+    document.getElementById('pull-structure-btn').addEventListener('click', function() {
+        var term = document.getElementById('term-select').value;
+        if (!term) { alert('Choose a term first.'); return; }
+        if (!studentClass) { alert('This student has no class set - cannot look up a matching fee structure.'); return; }
+
+        fetch('/fees/structures/for?class=' + encodeURIComponent(studentClass) + '&term=' + encodeURIComponent(term))
+            .then(function(r) { return r.json(); })
+            .then(function(items) {
+                if (items.length === 0) {
+                    alert('No fee structure found for ' + studentClass + ', ' + term + '.');
+                    return;
+                }
+                var container = document.getElementById('line-items');
+                container.innerHTML = '';
+                items.forEach(function(item) {
+                    var row = document.createElement('div');
+                    row.className = 'line-item-row';
+                    row.style.cssText = 'display:flex; gap:10px; margin-bottom:8px;';
+                    row.innerHTML = '<input type="text" name="item_description" value="' + item.item_name + '" style="flex:2;">' +
+                                     '<input type="number" name="item_amount" value="' + item.amount + '" step="0.01" min="0" style="flex:1;">';
+                    container.appendChild(row);
+                });
+            });
+    });
+</script>
+<%- include('../partials/footer') %>

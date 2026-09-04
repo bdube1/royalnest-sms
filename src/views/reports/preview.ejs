@@ -1,0 +1,26 @@
+<%- include('../partials/header', { title: title }) %>
+<h1><%= title %></h1>
+
+<div style="margin-bottom:16px;">
+    <a href="<%= backLink %>?<%= queryString %>&format=csv" class="btn btn-outline">Export CSV</a>
+    <a href="<%= backLink %>?<%= queryString %>&format=xlsx" class="btn btn-outline">Export Excel</a>
+    <a href="<%= backLink %>?<%= queryString %>&format=pdf" class="btn btn-outline" target="_blank">Export PDF</a>
+    <a href="/reports" class="btn btn-outline">Back to Reports</a>
+</div>
+
+<p style="color:#666; font-size:13px;"><%= rows.length %> result<%= rows.length === 1 ? '' : 's' %></p>
+
+<table>
+    <thead>
+        <tr><% columns.forEach(function(c) { %><th><%= c %></th><% }); %></tr>
+    </thead>
+    <tbody>
+        <% if (rows.length === 0) { %>
+            <tr><td colspan="<%= columns.length %>">No results.</td></tr>
+        <% } %>
+        <% rows.forEach(function(row) { %>
+            <tr><% row.forEach(function(cell) { %><td><%= cell %></td><% }); %></tr>
+        <% }); %>
+    </tbody>
+</table>
+<%- include('../partials/footer') %>

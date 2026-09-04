@@ -1,0 +1,80 @@
+<%- include('layout-header', { title: student.full_name }) %>
+<a href="<%= basePath %>/dashboard" style="font-size:13px;">&larr; Back to My Children</a>
+<h1 style="margin-top:8px;"><%= student.full_name %></h1>
+<p style="color:#666; margin-bottom:16px;">
+    <%= student.student_number || '' %><% if (student.class) { %> · <%= student.class %><% } %>
+    <span class="badge badge-<%= student.status.toLowerCase() %>" style="margin-left:8px;"><%= student.status %></span>
+</p>
+
+<div class="card">
+    <h3>Fees</h3>
+    <p>Balance owing: <strong style="color:<%= balance > 0 ? '#c62828' : '#2e7d32' %>; font-size:18px;">$<%= balance.toFixed(2) %></strong></p>
+    <a href="<%= basePath %>/students/<%= student.id %>/statement" target="_blank" class="btn btn-pink">Download Statement of Account</a>
+
+    <% if (invoices.length > 0) { %>
+        <table style="margin-top:16px;">
+            <thead><tr><th>Invoice</th><th>Term</th><th>Status</th></tr></thead>
+            <tbody>
+                <% invoices.forEach(function(inv) { %>
+                    <tr>
+                        <td><%= inv.invoice_number %></td>
+                        <td><%= inv.term %></td>
+                        <td><span class="badge badge-<%= inv.status === 'Paid' ? 'active' : (inv.status === 'Unpaid' ? 'withdrawn' : 'graduated') %>"><%= inv.status %></span></td>
+                    </tr>
+                <% }); %>
+            </tbody>
+        </table>
+    <% } %>
+</div>
+
+<div class="card">
+    <h3>Receipts</h3>
+    <% if (receipts.length === 0) { %>
+        <p style="color:#666;">No payments recorded yet.</p>
+    <% } else { %>
+        <table>
+            <thead><tr><th>Receipt #</th><th>Date</th><th>Amount</th><th>Method</th><th></th></tr></thead>
+            <tbody>
+                <% receipts.forEach(function(r) { %>
+                    <tr>
+                        <td><%= r.receipt_number %></td>
+                        <td><%= new Date(r.paid_at).toLocaleDateString() %></td>
+                        <td>$<%= parseFloat(r.amount).toFixed(2) %></td>
+                        <td><%= r.method %></td>
+                        <td><a href="<%= basePath %>/payments/<%= r.id %>/receipt" target="_blank" class="btn btn-outline" style="padding:4px 10px; font-size:12px;">Download</a></td>
+                    </tr>
+                <% }); %>
+            </tbody>
+        </table>
+    <% } %>
+</div>
+
+<div class="card">
+    <h3>Progress Reports</h3>
+    <% if (progressReports.length === 0) { %>
+        <p style="color:#666;">No progress reports have been released yet.</p>
+    <% } else { %>
+        <% progressReports.forEach(function(r) { %>
+            <div style="border-bottom:1px solid #eee; padding:12px 0;">
+                <strong><%= r.term %></strong>
+                <p style="margin:8px 0 4px;"><strong>Social Skills:</strong> <%= r.social_skills || '—' %></p>
+                <p style="margin:4px 0;"><strong>Motor Skills:</strong> <%= r.motor_skills || '—' %></p>
+                <p style="margin:4px 0;"><strong>Language Skills:</strong> <%= r.language_skills || '—' %></p>
+                <p style="margin:4px 0;"><strong>Teacher's Comment:</strong> <%= r.teacher_comment || '—' %></p>
+            </div>
+        <% }); %>
+    <% } %>
+</div>
+
+<div class="card">
+    <h3>Attendance Summary</h3>
+    <% if (attendanceSummary.length === 0) { %>
+        <p style="color:#666;">No attendance recorded yet.</p>
+    <% } else { %>
+        <% attendanceSummary.forEach(function(a) { %>
+            <p><%= a.status %>: <strong><%= a.c %></strong> day<%= a.c == 1 ? '' : 's' %></p>
+        <% }); %>
+    <% } %>
+</div>
+
+<%- include('layout-footer') %>

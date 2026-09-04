@@ -1,0 +1,40 @@
+<%- include('../partials/header', { title: 'Applications' }) %>
+<h1>Applications</h1>
+
+<form class="filters" method="GET" action="/applications">
+    <select name="status">
+        <option value="">All Statuses</option>
+        <% statuses.forEach(function(s) { %>
+            <option value="<%= s %>" <%= status === s ? 'selected' : '' %>><%= s %></option>
+        <% }); %>
+    </select>
+    <button type="submit" class="btn">Filter</button>
+</form>
+
+<table>
+    <thead>
+        <tr><th>Reference</th><th>Child</th><th>Parent</th><th>Status</th><th>Student Record</th><th>Submitted</th></tr>
+    </thead>
+    <tbody>
+        <% if (applications.length === 0) { %>
+            <tr><td colspan="6">No applications found.</td></tr>
+        <% } %>
+        <% applications.forEach(function(a) { %>
+            <tr onclick="window.location='/applications/<%= a.id %>'" style="cursor:pointer;">
+                <td><%= a.reference %></td>
+                <td><%= a.child_full_name %></td>
+                <td><%= a.parent_full_name %></td>
+                <td><span class="badge badge-<%= a.status.toLowerCase() %>"><%= a.status %></span></td>
+                <td>
+                    <% if (a.enrolled_student_id) { %>
+                        <a href="/students/<%= a.enrolled_student_id %>" onclick="event.stopPropagation();">View Student</a>
+                    <% } else { %>
+                        <span style="color:#999;">Not enrolled</span>
+                    <% } %>
+                </td>
+                <td><%= new Date(a.created_at).toLocaleDateString() %></td>
+            </tr>
+        <% }); %>
+    </tbody>
+</table>
+<%- include('../partials/footer') %>

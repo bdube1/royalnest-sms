@@ -1,0 +1,46 @@
+<%- include('../partials/header', { title: 'Progress Reports' }) %>
+<h1>Progress Reports</h1>
+
+<% if (saved) { %>
+    <div style="background:#E9F5E9; color:#2e7d32; padding:12px 16px; border-radius:6px; margin-bottom:16px;">✓ Saved.</div>
+<% } %>
+
+<% if (allowedClasses.length === 0) { %>
+    <p style="color:#666;">You don't have a class assigned yet - ask an administrator to set this on your account.</p>
+<% } else { %>
+<form method="GET" action="/progress-reports" class="filters" style="margin-bottom:20px;">
+    <select name="class" onchange="this.form.submit()">
+        <% allowedClasses.forEach(function(c) { %>
+            <option value="<%= c %>" <%= selectedClass === c ? 'selected' : '' %>><%= c %></option>
+        <% }); %>
+    </select>
+    <input type="text" name="term" placeholder="e.g. Term 1, 2026" value="<%= term %>">
+    <button type="submit" class="btn">Filter</button>
+</form>
+
+<% if (missingStudents.length > 0) { %>
+<div class="card">
+    <h3>Not Yet Written for <%= term %></h3>
+    <% missingStudents.forEach(function(s) { %>
+        <a href="/progress-reports/students/<%= s.id %>/new?term=<%= encodeURIComponent(term) %>" class="btn btn-outline" style="margin:4px;"><%= s.full_name %></a>
+    <% }); %>
+</div>
+<% } %>
+
+<table>
+    <thead><tr><th>Student</th><th>Term</th><th>Status</th></tr></thead>
+    <tbody>
+        <% if (reports.length === 0) { %>
+            <tr><td colspan="3">No reports yet for this class.</td></tr>
+        <% } %>
+        <% reports.forEach(function(r) { %>
+            <tr onclick="window.location='/progress-reports/<%= r.id %>'" style="cursor:pointer;">
+                <td><%= r.student_number ? r.student_number + ' — ' : '' %><%= r.full_name %></td>
+                <td><%= r.term %></td>
+                <td><span class="badge badge-<%= r.status === 'Released' ? 'active' : 'reviewed' %>"><%= r.status %></span></td>
+            </tr>
+        <% }); %>
+    </tbody>
+</table>
+<% } %>
+<%- include('../partials/footer') %>

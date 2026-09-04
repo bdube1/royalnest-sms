@@ -1,0 +1,184 @@
+<%- include('../partials/header', { title: student.full_name }) %>
+
+<div style="display:flex; justify-content:space-between; align-items:flex-start; gap:20px;">
+    <div>
+        <h1 style="margin-bottom:4px;"><%= student.full_name %></h1>
+        <p style="color:#666; font-size:14px;">
+            <%= student.student_number || '—' %>
+            <% if (sourceApplication) { %> · Enrolled from application <a href="/applications/<%= sourceApplication.id %>"><%= sourceApplication.reference %></a><% } %>
+        </p>
+    </div>
+    <% if (photo) { %>
+        <div style="flex-shrink:0; width:140px; text-align:center;">
+            <img src="/students/<%= student.id %>/documents/<%= photo.id %>" alt="Passport photo of <%= student.full_name %>"
+                 style="width:140px; height:140px; object-fit:cover; border-radius:8px; box-shadow:0 2px 8px rgba(0,0,0,0.12); border:2px solid white;">
+            <p style="font-size:11px; color:#666; margin-top:4px;">Passport Photo</p>
+        </div>
+    <% } %>
+</div>
+
+<div style="margin-bottom:16px;">
+    <a href="/students/<%= student.id %>" class="btn btn-pink">Edit</a>
+    <a href="/fees/students/<%= student.id %>/invoices/new" class="btn btn-outline">New Invoice</a>
+    <a href="/students" class="btn btn-outline">Back to Students</a>
+</div>
+
+<span class="badge badge-<%= student.status.toLowerCase() %>"><%= student.status %></span>
+
+<div class="card">
+    <h3>Record Info</h3>
+    <p style="font-size:13px; color:#666;">
+        Created <%= new Date(student.created_at).toLocaleString() %>
+        <% if (creationEntry) { %> by <strong><%= creationEntry.user_name %></strong><% } %>
+        —
+        <% if (sourceApplication) { %>
+            enrolled from a website application (<a href="/applications/<%= sourceApplication.id %>"><%= sourceApplication.reference %></a>)
+        <% } else { %>
+            manually captured in the SMS
+        <% } %>
+    </p>
+</div>
+
+<div class="card">
+    <h3>Student Details</h3>
+    <table>
+        <tr><th style="width:220px;">Date of Birth</th><td><%= student.dob || '—' %></td></tr>
+        <tr><th>Gender</th><td><%= student.gender || '—' %></td></tr>
+        <tr><th>Nationality</th><td><%= student.nationality || '—' %></td></tr>
+        <tr><th>Home Language</th><td><%= student.home_language || '—' %></td></tr>
+        <tr><th>Class</th><td><%= student.class || '—' %></td></tr>
+        <tr><th>Attendance Type</th><td><%= student.attendance_type || '—' %></td></tr>
+        <tr><th>Start Date</th><td><%= student.start_date || '—' %></td></tr>
+        <tr><th>Medical Needs / Allergies</th><td><%= student.allergies || '—' %></td></tr>
+    </table>
+</div>
+
+<div class="card">
+    <h3>Guardian</h3>
+    <table>
+        <tr><th style="width:220px;">Name</th><td><%= student.parent_full_name || '—' %></td></tr>
+        <tr><th>Relationship</th><td><%= student.parent_relationship || '—' %></td></tr>
+        <tr><th>Phone</th><td><%= student.parent_phone || '—' %></td></tr>
+        <tr><th>Email</th><td><%= student.parent_email || '—' %></td></tr>
+        <tr><th>Address</th><td><%= student.parent_address || '—' %></td></tr>
+    </table>
+</div>
+
+<% if (siblings.length > 0) { %>
+<div class="card">
+    <h3>Siblings</h3>
+    <% siblings.forEach(function(s) { %>
+        <p><a href="/students/<%= s.id %>/view"><%= s.full_name %></a><%= s.class ? ' (' + s.class + ')' : '' %></p>
+    <% }); %>
+</div>
+<% } %>
+
+<div class="card">
+    <h3>Documents</h3>
+    <% if (documents.length > 0) { %>
+        <% documents.forEach(function(d) { %>
+            <div style="padding:6px 0; border-bottom:1px solid #eee;">
+                <%= d.label %> — <a href="/students/<%= student.id %>/documents/<%= d.id %>" target="_blank">View</a>
+            </div>
+        <% }); %>
+    <% } else { %>
+        <p style="color:#666;">No documents on file.</p>
+    <% } %>
+</div>
+
+<div class="card">
+    <h3>Fees</h3>
+    <p>Balance owing: <strong style="color:<%= studentBalance > 0 ? '#c62828' : '#2e7d32' %>;">$<%= studentBalance.toFixed(2) %></strong></p>
+    <% if (invoices.length > 0) { %>
+        <table>
+            <thead><tr><th>Invoice</th><th>Term</th><th>Status</th></tr></thead>
+            <tbody>
+                <% invoices.forEach(function(inv) { %>
+                    <tr onclick="window.location='/fees/invoices/<%= inv.id %>'" style="cursor:pointer;">
+                        <td><%= inv.invoice_number %></td>
+                        <td><%= inv.term %></td>
+                        <td><span class="badge badge-<%= inv.status.toLowerCase().replace(/ /g, '-') %>"><%= inv.status %></span></td>
+                    </tr>
+                <% }); %>
+            </tbody>
+        </table>
+    <% } else { %>
+        <p style="color:#666;">No invoices yet.</p>
+    <% } %>
+</div>
+
+<% if (typeof receipts !== 'undefined' && receipts.length > 0) { %>
+<div class="card">
+    <h3>Receipts</h3>
+    <table>
+        <thead><tr><th>Receipt #</th><th>Date</th><th>Amount</th><th>Method</th><th>Invoice</th><th></th></tr></thead>
+        <tbody>
+            <% receipts.forEach(function(r) { %>
+                <tr>
+                    <td><%= r.receipt_number %></td>
+                    <td><%= new Date(r.paid_at).toLocaleDateString() %></td>
+                    <td>$<%= parseFloat(r.amount).toFixed(2) %></td>
+                    <td><%= r.method %></td>
+                    <td><%= r.invoice_number %> (<%= r.term %>)</td>
+                    <td><a href="/fees/payments/<%= r.id %>/receipt" target="_blank" class="btn btn-outline" style="padding:4px 10px; font-size:12px;">Download</a></td>
+                </tr>
+            <% }); %>
+        </tbody>
+    </table>
+</div>
+<% } %>
+
+<% if (notes.length > 0) { %>
+<div class="card">
+    <h3>Notes</h3>
+    <% notes.forEach(function(n) { %>
+        <div class="note-entry">
+            <div class="note-meta"><%= new Date(n.created_at).toLocaleString() %> — <strong><%= n.author_name %></strong></div>
+            <div><%= n.note_text %></div>
+        </div>
+    <% }); %>
+</div>
+<% } %>
+
+<div class="card">
+    <h3>Record History</h3>
+    <% if (recordHistory.length === 0) { %>
+        <p style="color:#666;">No history recorded yet.</p>
+    <% } else { %>
+        <table>
+            <thead><tr><th>When</th><th>Who</th><th>Activity</th><th>What Changed</th></tr></thead>
+            <tbody>
+                <% recordHistory.forEach(function(entry) { %>
+                    <tr>
+                        <td><%= new Date(entry.logged_at).toLocaleString() %></td>
+                        <td><%= entry.user_name %></td>
+                        <td>
+                            <% var actionLabels = { create: 'Created', update: 'Updated', status_change: 'Status Changed', delete: 'Deleted' }; %>
+                            <%= actionLabels[entry.action] || entry.action %>
+                        </td>
+                        <td>
+                            <% if (entry.changes) { %>
+                                <% Object.keys(entry.changes).forEach(function(field) {
+                                    var before = String(entry.changes[field].before || '(blank)');
+                                    var after = String(entry.changes[field].after || '(blank)');
+                                    var label = field.replace(/_/g, ' ');
+                                %>
+                                    <div style="font-size:12px; margin-bottom:2px;">
+                                        <strong><%= label %>:</strong>
+                                        <span style="color:#a33;"><%= before %></span>
+                                        →
+                                        <span style="color:#2a6;"><%= after %></span>
+                                    </div>
+                                <% }); %>
+                            <% } else { %>
+                                <span style="color:#999;">—</span>
+                            <% } %>
+                        </td>
+                    </tr>
+                <% }); %>
+            </tbody>
+        </table>
+    <% } %>
+</div>
+
+<%- include('../partials/footer') %>

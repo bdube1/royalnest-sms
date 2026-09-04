@@ -1,0 +1,16 @@
+<%- include('layout-header', { title: 'Attendance Summary' }) %>
+<h1>Attendance Summary</h1>
+<p style="color:#666; margin-bottom:20px;">A running total of days present and absent for each of your children.</p>
+
+<% if (children.length === 0) { %>
+    <div class="card"><p style="color:#666;">No attendance recorded yet.</p></div>
+<% } %>
+
+<% children.forEach(function(c) { %>
+    <div class="card">
+        <h3><%= c.student_name %></h3>
+        <p>Present: <strong style="color:#2e7d32;"><%= c.statuses.Present || 0 %></strong> day<%= (c.statuses.Present || 0) === 1 ? '' : 's' %></p>
+        <p>Absent: <strong style="color:#c62828;"><%= c.statuses.Absent || 0 %></strong> day<%= (c.statuses.Absent || 0) === 1 ? '' : 's' %></p>
+    </div>
+<% }); %>
+<%- include('layout-footer') %>

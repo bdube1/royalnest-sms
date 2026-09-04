@@ -1,0 +1,48 @@
+<%- include('../partials/header', { title: 'Audit Trail' }) %>
+<h1>Audit Trail</h1>
+<p style="color:#666; font-size:14px;">A permanent record of who changed what, and when. This log cannot be edited or deleted from any screen.</p>
+
+<form class="filters" method="GET" action="/audit">
+    <select name="object_type">
+        <option value="">All types</option>
+        <option value="student" <%= object_type === 'student' ? 'selected' : '' %>>Students</option>
+        <option value="application" <%= object_type === 'application' ? 'selected' : '' %>>Applications</option>
+        <option value="user" <%= object_type === 'user' ? 'selected' : '' %>>User Accounts</option>
+    </select>
+    <label>From <input type="date" name="date_from" value="<%= date_from %>"></label>
+    <label>To <input type="date" name="date_to" value="<%= date_to %>"></label>
+    <button type="submit" class="btn">Filter</button>
+</form>
+
+<table>
+    <thead>
+        <tr><th>When</th><th>Who</th><th>Action</th><th>Type</th><th>Record</th><th>What Changed</th></tr>
+    </thead>
+    <tbody>
+        <% if (entries.length === 0) { %>
+            <tr><td colspan="6">No audit entries match this filter.</td></tr>
+        <% } %>
+        <% entries.forEach(function(e) { %>
+            <tr>
+                <td><%= new Date(e.logged_at).toLocaleString() %></td>
+                <td><%= e.user_name %></td>
+                <td><%= e.action %></td>
+                <td><%= e.object_type %></td>
+                <td><%= e.object_label %></td>
+                <td>
+                    <% if (e.changes) { %>
+                        <% Object.keys(e.changes).forEach(function(field) { %>
+                            <div style="font-size:12px;">
+                                <strong><%= field %>:</strong>
+                                <span style="color:#a33;"><%= String(e.changes[field].before).slice(0, 40) %></span>
+                                →
+                                <span style="color:#2a6;"><%= String(e.changes[field].after).slice(0, 40) %></span>
+                            </div>
+                        <% }); %>
+                    <% } else { %>—<% } %>
+                </td>
+            </tr>
+        <% }); %>
+    </tbody>
+</table>
+<%- include('../partials/footer') %>

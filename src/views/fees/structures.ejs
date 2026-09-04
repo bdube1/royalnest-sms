@@ -1,0 +1,84 @@
+<%- include('../partials/header', { title: 'Fee Structures' }) %>
+<h1>Fee Structures</h1>
+<p style="color:#666; font-size:14px;">A price list per class and term. Add items here, then use "Generate/Update Invoices" to bill every active student in that class at once — no need to open each student individually. Run it again any time to top up already-billed students with a newly added item (e.g. a cost-of-living increase), without duplicating what they've already been charged.</p>
+
+<% if (saved) { %>
+    <div style="background:#E9F5E9; color:#2e7d32; padding:12px 16px; border-radius:6px; margin-bottom:16px;">✓ Saved.</div>
+<% } %>
+<% if (generated) { %>
+    <div style="background:#E9F5E9; color:#2e7d32; padding:12px 16px; border-radius:6px; margin-bottom:16px;">✓ Invoices updated: <%= generated.replace(/\+/g, ' ') %>.</div>
+<% } %>
+
+<div class="card">
+    <h3>Add a fee structure item</h3>
+    <form method="POST" action="/fees/structures" style="display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap;">
+        <div>
+            <label style="display:block; font-size:13px; font-weight:600; margin-bottom:4px;">Class</label>
+            <select name="class" required>
+                <% classOptions.forEach(function(c) { %><option value="<%= c %>"><%= c %></option><% }); %>
+            </select>
+        </div>
+        <div>
+            <label style="display:block; font-size:13px; font-weight:600; margin-bottom:4px;">Term</label>
+            <select name="term" required>
+                <option value="">— Select —</option>
+                <% termOptions.forEach(function(t) { %><option value="<%= t %>"><%= t %></option><% }); %>
+            </select>
+        </div>
+        <div>
+            <label style="display:block; font-size:13px; font-weight:600; margin-bottom:4px;">Item</label>
+            <input type="text" name="item_name" placeholder="e.g. Tuition" required>
+        </div>
+        <div>
+            <label style="display:block; font-size:13px; font-weight:600; margin-bottom:4px;">Amount (USD)</label>
+            <input type="number" name="amount" step="0.01" min="0" placeholder="150.00" required>
+        </div>
+        <div>
+            <label style="display:block; font-size:13px; font-weight:600; margin-bottom:4px;">Due Date</label>
+            <input type="date" name="due_date">
+        </div>
+        <button type="submit" class="btn btn-pink">Add</button>
+    </form>
+</div>
+
+<% groups.forEach(function(group) { %>
+<div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h3 style="margin:0;"><%= group.class %> — <%= group.term %></h3>
+        <form method="POST" action="/fees/structures/generate" onsubmit="return confirm('Generate or update invoices for every active student in ' + <%- JSON.stringify(group.class) %> + ', ' + <%- JSON.stringify(group.term) %> + '? This will not duplicate charges already on a student\'s invoice.');">
+            <input type="hidden" name="class" value="<%= group.class %>">
+            <input type="hidden" name="term" value="<%= group.term %>">
+            <button type="submit" class="btn btn-pink">Generate / Update Invoices</button>
+        </form>
+    </div>
+    <table>
+        <thead><tr><th>Item</th><th>Amount</th><th>Due Date</th><th></th></tr></thead>
+        <tbody>
+            <% group.items.forEach(function(s) { %>
+                <tr>
+                    <td colspan="4" style="padding:0;">
+                    <form method="POST" action="/fees/structures/<%= s.id %>/edit" style="display:flex; align-items:center; gap:8px; padding:10px 14px;">
+                        <input type="text" name="item_name" value="<%= s.item_name %>" style="border:1px solid #ddd; flex:1;">
+                        <span>$</span><input type="number" name="amount" value="<%= parseFloat(s.amount).toFixed(2) %>" step="0.01" min="0" style="border:1px solid #ddd; width:90px;">
+                        <input type="date" name="due_date" value="<%= s.due_date ? new Date(s.due_date).toISOString().slice(0,10) : '' %>" style="border:1px solid #ddd;">
+                        <button type="submit" class="btn btn-outline" style="padding:4px 10px; font-size:12px;">Update</button>
+                    </form>
+                    </td>
+                </tr>
+                <tr>
+                    <td colspan="4" style="text-align:right; padding-top:0;">
+                        <form method="POST" action="/fees/structures/<%= s.id %>/delete" style="display:inline;" onsubmit="return confirm('Remove this fee structure item?');">
+                            <button type="submit" style="background:none; border:none; color:#c62828; cursor:pointer; font-size:12px;">Remove <%= s.item_name %></button>
+                        </form>
+                    </td>
+                </tr>
+            <% }); %>
+        </tbody>
+    </table>
+</div>
+<% }); %>
+
+<% if (groups.length === 0) { %>
+    <p style="color:#666;">No fee structures set up yet.</p>
+<% } %>
+<%- include('../partials/footer') %>

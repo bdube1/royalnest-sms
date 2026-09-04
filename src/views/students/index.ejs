@@ -1,0 +1,42 @@
+<%- include('../partials/header', { title: 'Students' }) %>
+<h1>Students</h1>
+
+<form class="filters" method="GET" action="/students">
+    <input type="text" name="q" placeholder="Search by student or parent name/phone" value="<%= q %>" style="width: 280px;">
+    <select name="status">
+        <option value="">All Statuses</option>
+        <% statuses.forEach(function(s) { %>
+            <option value="<%= s %>" <%= status === s ? 'selected' : '' %>><%= s %></option>
+        <% }); %>
+    </select>
+    <button type="submit" class="btn">Filter</button>
+    <a href="/students/new" class="btn btn-pink" style="margin-left: auto;">+ Add Student</a>
+</form>
+
+<table>
+    <thead>
+        <tr><th>Student #</th><th>Name</th><th>Class</th><th>Status</th><th>Guardian</th><th>Phone</th><th>Enrolled</th><th>Actions</th></tr>
+    </thead>
+    <tbody>
+        <% if (students.length === 0) { %>
+            <tr><td colspan="8">No students found.</td></tr>
+        <% } %>
+        <% students.forEach(function(s) { %>
+            <tr>
+                <td onclick="window.location='/students/<%= s.id %>/view'" style="cursor:pointer;"><%= s.student_number || '—' %></td>
+                <td onclick="window.location='/students/<%= s.id %>/view'" style="cursor:pointer;"><%= s.full_name %></td>
+                <td onclick="window.location='/students/<%= s.id %>/view'" style="cursor:pointer;"><%= s.class || '—' %></td>
+                <td onclick="window.location='/students/<%= s.id %>/view'" style="cursor:pointer;"><span class="badge badge-<%= s.status.toLowerCase() %>"><%= s.status %></span></td>
+                <td onclick="window.location='/students/<%= s.id %>/view'" style="cursor:pointer;"><%= s.parent_full_name || '—' %></td>
+                <td onclick="window.location='/students/<%= s.id %>/view'" style="cursor:pointer;"><%= s.parent_phone || '—' %></td>
+                <td onclick="window.location='/students/<%= s.id %>/view'" style="cursor:pointer;"><%= new Date(s.created_at).toLocaleDateString() %></td>
+                <td>
+                    <a href="/students/<%= s.id %>/view" class="btn btn-outline" style="padding:4px 10px; font-size:12px;">View</a>
+                    <a href="/students/<%= s.id %>" class="btn btn-outline" style="padding:4px 10px; font-size:12px;">Edit</a>
+                    <a href="/fees/students/<%= s.id %>/invoices/new" class="btn btn-outline" style="padding:4px 10px; font-size:12px;">New Invoice</a>
+                </td>
+            </tr>
+        <% }); %>
+    </tbody>
+</table>
+<%- include('../partials/footer') %>

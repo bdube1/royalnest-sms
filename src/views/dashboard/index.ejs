@@ -1,0 +1,64 @@
+<%- include('../partials/header', { title: 'Dashboard' }) %>
+<h1>Dashboard</h1>
+
+<% if (isStaffOrAdmin) { %>
+<div class="balance-summary" style="flex-wrap:wrap;">
+    <div class="balance-box"><div class="label">Active Students</div><div class="amount"><%= stats.totalStudents %></div></div>
+    <div class="balance-box"><div class="label">Parents Enrolled</div><div class="amount"><%= stats.totalParents %></div></div>
+    <div class="balance-box"><div class="label">Applications Awaiting Review</div><div class="amount"><%= stats.pendingApplications %></div></div>
+</div>
+<div class="balance-summary" style="flex-wrap:wrap;">
+    <div class="balance-box"><div class="label">Fees Collected<% if (stats.currentTerm) { %> — <%= stats.currentTerm %><% } %></div><div class="amount" style="color:#2e7d32;">$<%= stats.feesCollectedThisTerm.toFixed(2) %></div></div>
+    <div class="balance-box <%= stats.outstandingTotal > 0 ? 'owing' : '' %>"><div class="label">Total Outstanding Fees</div><div class="amount">$<%= stats.outstandingTotal.toFixed(2) %></div></div>
+</div>
+
+<div class="card">
+    <h3>Students by Class</h3>
+    <% if (stats.studentsByClass.length === 0) { %>
+        <p style="color:#666;">No active students yet.</p>
+    <% } else { %>
+        <table>
+            <thead><tr><th>Class</th><th>Active Students</th></tr></thead>
+            <tbody>
+                <% stats.studentsByClass.forEach(function(c) { %>
+                    <tr><td><%= c.class || '(no class set)' %></td><td><%= c.c %></td></tr>
+                <% }); %>
+            </tbody>
+        </table>
+    <% } %>
+</div>
+
+<div class="card">
+    <h3>Recent Applications</h3>
+    <% if (stats.recentApplications.length === 0) { %>
+        <p style="color:#666;">No applications yet.</p>
+    <% } else { %>
+        <table>
+            <thead><tr><th>Reference</th><th>Child</th><th>Status</th><th>Received</th></tr></thead>
+            <tbody>
+                <% stats.recentApplications.forEach(function(a) { %>
+                    <tr onclick="window.location='/applications'" style="cursor:pointer;">
+                        <td><%= a.reference %></td>
+                        <td><%= a.child_full_name %></td>
+                        <td><span class="badge badge-<%= a.status.toLowerCase() %>"><%= a.status %></span></td>
+                        <td><%= new Date(a.created_at).toLocaleDateString() %></td>
+                    </tr>
+                <% }); %>
+            </tbody>
+        </table>
+    <% } %>
+</div>
+<% } %>
+
+<% if (teacherStats) { %>
+<div class="balance-summary" style="flex-wrap:wrap;">
+    <div class="balance-box"><div class="label">Your Classes</div><div class="amount" style="font-size:16px;"><%= teacherStats.classes.join(', ') %></div></div>
+    <div class="balance-box"><div class="label">Your Students</div><div class="amount"><%= teacherStats.myStudents %></div></div>
+    <div class="balance-box"><div class="label">Attendance Marked Today</div><div class="amount"><%= teacherStats.markedToday %></div></div>
+</div>
+<p><a href="/attendance" class="btn btn-pink">Take Attendance</a> <a href="/progress-reports" class="btn btn-outline">Progress Reports</a></p>
+<% } else if (typeof user !== 'undefined' && user && user.role === 'teacher') { %>
+<p style="color:#666;">You don't have a class assigned yet — ask an administrator to set this on your account.</p>
+<% } %>
+
+<%- include('../partials/footer') %>

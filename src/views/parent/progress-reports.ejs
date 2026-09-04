@@ -1,0 +1,18 @@
+<%- include('layout-header', { title: 'Progress Reports' }) %>
+<h1>Progress Reports</h1>
+<p style="color:#666; margin-bottom:20px;">Released progress reports for your children.</p>
+
+<% if (reports.length === 0) { %>
+    <div class="card"><p style="color:#666;">No progress reports have been released yet.</p></div>
+<% } %>
+
+<% reports.forEach(function(r) { %>
+    <div class="card">
+        <h3><%= r.student_name %> — <%= r.term %></h3>
+        <p style="margin:8px 0 4px;"><strong>Social Skills:</strong> <%= r.social_skills || '—' %></p>
+        <p style="margin:4px 0;"><strong>Motor Skills:</strong> <%= r.motor_skills || '—' %></p>
+        <p style="margin:4px 0;"><strong>Language Skills:</strong> <%= r.language_skills || '—' %></p>
+        <p style="margin:4px 0;"><strong>Teacher's Comment:</strong> <%= r.teacher_comment || '—' %></p>
+    </div>
+<% }); %>
+<%- include('layout-footer') %>

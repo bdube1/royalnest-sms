@@ -1,0 +1,63 @@
+<%- include('../partials/header', { title: app.reference }) %>
+<h1><%= app.child_full_name %> <span style="font-weight:400; color:#666; font-size:16px;">(<%= app.reference %>)</span></h1>
+
+<div class="card">
+    <h3>Enrolment</h3>
+    <% if (app.enrolled_student_id) { %>
+        <p>This application has already been enrolled.</p>
+        <a href="/students/<%= app.enrolled_student_id %>" class="btn">View Student Record</a>
+    <% } else if (app.status !== 'Accepted') { %>
+        <p>This application must be marked <strong>Accepted</strong> before it can be enrolled as a student.</p>
+    <% } else { %>
+        <p>This application is Accepted and ready to enrol. All fields and documents will be carried across automatically.</p>
+        <form method="POST" action="/applications/<%= app.id %>/enrol">
+            <button type="submit" class="btn btn-pink">Enrol as Student</button>
+        </form>
+    <% } %>
+</div>
+
+<div class="card">
+    <h3>Status</h3>
+    <form method="POST" action="/applications/<%= app.id %>/status" style="display:flex; gap:10px; align-items:center;">
+        <select name="status">
+            <% statuses.forEach(function(s) { %>
+                <option value="<%= s %>" <%= app.status === s ? 'selected' : '' %>><%= s %></option>
+            <% }); %>
+        </select>
+        <button type="submit" class="btn">Update Status</button>
+    </form>
+</div>
+
+<div class="card">
+    <h3>Application Details</h3>
+    <table>
+        <tr><th style="width:220px;">Date of Birth</th><td><%= app.child_dob || '—' %></td></tr>
+        <tr><th>Gender</th><td><%= app.child_gender || '—' %></td></tr>
+        <tr><th>Nationality</th><td><%= app.child_nationality || '—' %></td></tr>
+        <tr><th>Home Language</th><td><%= app.child_home_language || '—' %></td></tr>
+        <tr><th>Medical Needs / Allergies</th><td><%= app.child_allergies || '—' %></td></tr>
+        <tr><th>Desired Start Date</th><td><%= app.start_date || '—' %></td></tr>
+        <tr><th>Preferred Class</th><td><%= app.preferred_class || '—' %></td></tr>
+        <tr><th>Attendance Type</th><td><%= app.attendance_type || '—' %></td></tr>
+        <tr><th>How They Heard About Us</th><td><%= app.how_heard || '—' %></td></tr>
+        <tr><th>Parent/Guardian Name</th><td><%= app.parent_full_name %></td></tr>
+        <tr><th>Relationship to Child</th><td><%= app.parent_relationship || '—' %></td></tr>
+        <tr><th>Phone Number</th><td><%= app.parent_phone || '—' %></td></tr>
+        <tr><th>Email Address</th><td><%= app.parent_email %></td></tr>
+        <tr><th>Home Address</th><td><%= app.parent_address || '—' %></td></tr>
+    </table>
+</div>
+
+<% if (documents.length > 0) { %>
+<div class="card">
+    <h3>Uploaded Documents</h3>
+    <% documents.forEach(function(d) { %>
+        <div style="padding:6px 0; border-bottom:1px solid #eee;">
+            <%= d.label %> — <a href="/applications/<%= app.id %>/documents/<%= d.id %>" target="_blank">View</a>
+        </div>
+    <% }); %>
+</div>
+<% } %>
+
+<a href="/applications" class="btn btn-outline">Back to Applications</a>
+<%- include('../partials/footer') %>

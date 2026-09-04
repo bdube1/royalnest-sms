@@ -1,0 +1,24 @@
+<%- include('../partials/header', { title: 'Edit ' + user.display_name }) %>
+<h1>Edit User — <%= user.display_name %></h1>
+
+<div class="card" style="max-width:420px;">
+    <form method="POST" action="/users/<%= user.id %>/edit">
+        <label style="display:block; font-size:13px; font-weight:600; margin-bottom:4px;">Full Name</label>
+        <input type="text" name="display_name" value="<%= user.display_name %>" required style="width:100%; margin-bottom:12px;">
+
+        <label style="display:block; font-size:13px; font-weight:600; margin-bottom:4px;">Email</label>
+        <input type="email" name="email" value="<%= user.email %>" required style="width:100%; margin-bottom:12px;">
+
+        <label style="display:block; font-size:13px; font-weight:600; margin-bottom:4px;">Role</label>
+        <select name="role" style="width:100%; margin-bottom:16px;">
+            <option value="office_staff" <%= user.role === 'office_staff' ? 'selected' : '' %>>Office Staff</option>
+            <option value="teacher" <%= user.role === 'teacher' ? 'selected' : '' %>>Teacher</option>
+            <option value="admin" <%= user.role === 'admin' ? 'selected' : '' %>>Administrator</option>
+        </select>
+
+        <button type="submit" class="btn btn-pink">Save Changes</button>
+        <a href="/users" class="btn btn-outline">Cancel</a>
+    </form>
+</div>
+<p style="font-size:12px; color:#666; margin-top:12px;">To change a teacher's assigned classes, unlock an account, or reset a password, use the actions on the main Users list instead.</p>
+<%- include('../partials/footer') %>

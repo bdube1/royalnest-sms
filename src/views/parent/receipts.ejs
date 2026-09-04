@@ -1,0 +1,26 @@
+<%- include('layout-header', { title: 'Receipts' }) %>
+<h1>Receipts</h1>
+<p style="color:#666; margin-bottom:20px;">Every payment recorded for your children, with a downloadable receipt for each.</p>
+
+<div class="card">
+    <% if (receipts.length === 0) { %>
+        <p style="color:#666;">No payments recorded yet.</p>
+    <% } else { %>
+        <table>
+            <thead><tr><th>Receipt #</th><th>Child</th><th>Date</th><th>Amount</th><th>Method</th><th></th></tr></thead>
+            <tbody>
+                <% receipts.forEach(function(r) { %>
+                    <tr>
+                        <td><%= r.receipt_number %></td>
+                        <td><%= r.student_name %></td>
+                        <td><%= new Date(r.paid_at).toLocaleDateString() %></td>
+                        <td>$<%= parseFloat(r.amount).toFixed(2) %></td>
+                        <td><%= r.method %></td>
+                        <td><a href="<%= basePath %>/payments/<%= r.id %>/receipt" target="_blank" class="btn btn-outline" style="padding:5px 12px; font-size:12px;">Download</a></td>
+                    </tr>
+                <% }); %>
+            </tbody>
+        </table>
+    <% } %>
+</div>
+<%- include('layout-footer') %>

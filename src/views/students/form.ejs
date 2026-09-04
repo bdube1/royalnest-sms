@@ -1,0 +1,221 @@
+<%- include('../partials/header', { title: student.full_name || 'Add Student' }) %>
+<h1><%= student.full_name || 'Add Student' %><% if (student.student_number) { %> <span style="font-weight:400; color:#666; font-size:16px;">(<%= student.student_number %>)</span><% } %></h1>
+
+<% if (typeof sourceApplication !== 'undefined' && sourceApplication) { %>
+    <p style="font-size:13px;color:#666;">Enrolled from application <a href="/applications/<%= sourceApplication.id %>"><%= sourceApplication.reference %></a></p>
+<% } %>
+
+<% if (typeof saved !== 'undefined' && saved) { %>
+    <div style="background:#E9F5E9; color:#2e7d32; padding:12px 16px; border-radius:6px; margin-bottom:16px;">✓ Saved successfully.</div>
+<% } %>
+
+<% if (typeof invoices !== 'undefined') { %>
+<div class="card">
+    <h3>Fees</h3>
+    <p>Balance owing: <strong style="color:<%= studentBalance > 0 ? '#c62828' : '#2e7d32' %>;">$<%= studentBalance.toFixed(2) %></strong></p>
+    <% if (invoices.length > 0) { %>
+        <table>
+            <thead><tr><th>Invoice</th><th>Term</th><th>Status</th></tr></thead>
+            <tbody>
+                <% invoices.forEach(function(inv) { %>
+                    <tr onclick="window.location='/fees/invoices/<%= inv.id %>'" style="cursor:pointer;">
+                        <td><%= inv.invoice_number %></td>
+                        <td><%= inv.term %></td>
+                        <td><span class="badge badge-<%= inv.status.toLowerCase().replace(/ /g, '-') %>"><%= inv.status %></span></td>
+                    </tr>
+                <% }); %>
+            </tbody>
+        </table>
+    <% } else { %>
+        <p style="color:#666;">No invoices yet.</p>
+    <% } %>
+    <a href="/fees/students/<%= student.id %>/invoices/new" class="btn btn-pink" style="margin-top:10px;">New Invoice</a>
+    <a href="/fees/students/<%= student.id %>/statement" class="btn btn-outline" style="margin-top:10px;" target="_blank">Download Statement</a>
+</div>
+<% } %>
+
+<form method="POST" action="<%= action %>" enctype="multipart/form-data">
+    <div class="form-grid">
+        <div>
+            <label>Full Name</label>
+            <input type="text" name="full_name" value="<%= student.full_name || '' %>" required>
+        </div>
+        <div>
+            <label>Date of Birth</label>
+            <input type="date" name="dob" value="<%= student.dob || '' %>">
+        </div>
+        <div>
+            <label>Gender</label>
+            <select name="gender">
+                <option value="">— Not set —</option>
+                <% options.gender.forEach(function(g) { %>
+                    <option value="<%= g %>" <%= student.gender === g ? 'selected' : '' %>><%= g %></option>
+                <% }); %>
+            </select>
+        </div>
+        <div>
+            <label>Nationality</label>
+            <input type="text" name="nationality" value="<%= student.nationality || '' %>">
+        </div>
+        <div>
+            <label>Home Language</label>
+            <input type="text" name="home_language" value="<%= student.home_language || '' %>">
+        </div>
+        <div>
+            <label>Class</label>
+            <select name="class">
+                <option value="">— Not set —</option>
+                <% options.class.forEach(function(c) { %>
+                    <option value="<%= c %>" <%= student.class === c ? 'selected' : '' %>><%= c %></option>
+                <% }); %>
+            </select>
+        </div>
+        <div>
+            <label>Attendance Type</label>
+            <select name="attendance_type">
+                <option value="">— Not set —</option>
+                <% options.attendance_type.forEach(function(a) { %>
+                    <option value="<%= a %>" <%= student.attendance_type === a ? 'selected' : '' %>><%= a %></option>
+                <% }); %>
+            </select>
+        </div>
+        <div>
+            <label>Start Date</label>
+            <input type="date" name="start_date" value="<%= student.start_date || '' %>">
+        </div>
+        <div style="grid-column: span 2;">
+            <label>Medical Needs / Allergies</label>
+            <textarea name="allergies" rows="2"><%= student.allergies || '' %></textarea>
+        </div>
+        <div>
+            <label>Status</label>
+            <select name="status">
+                <% options.status.forEach(function(s) { %>
+                    <option value="<%= s %>" <%= (student.status || 'Active') === s ? 'selected' : '' %>><%= s %></option>
+                <% }); %>
+            </select>
+        </div>
+    </div>
+
+    <div class="card">
+        <h3>Guardian</h3>
+        <div class="form-grid" style="box-shadow:none; padding:0; margin-bottom:0;">
+            <div>
+                <label>Parent/Guardian Name</label>
+                <input type="text" name="parent_full_name" value="<%= student.parent_full_name || '' %>">
+            </div>
+            <div>
+                <label>Relationship to Child</label>
+                <select name="parent_relationship">
+                    <option value="">— Not set —</option>
+                    <% options.parent_relationship.forEach(function(r) { %>
+                        <option value="<%= r %>" <%= student.parent_relationship === r ? 'selected' : '' %>><%= r %></option>
+                    <% }); %>
+                </select>
+            </div>
+            <div>
+                <label>Phone Number</label>
+                <input type="text" name="parent_phone" value="<%= student.parent_phone || '' %>">
+            </div>
+            <div>
+                <label>Email Address</label>
+                <input type="email" name="parent_email" value="<%= student.parent_email || '' %>">
+            </div>
+            <div style="grid-column: span 2;">
+                <label>Home Address</label>
+                <textarea name="parent_address" rows="2"><%= student.parent_address || '' %></textarea>
+            </div>
+        </div>
+    </div>
+
+    <% if (typeof allStudents !== 'undefined') { %>
+    <div class="card">
+        <h3>Siblings</h3>
+        <input type="text" id="sibling-search" placeholder="Type a name to filter the list below..." style="width:100%; margin-bottom:8px;">
+        <select name="siblings" multiple size="6" id="sibling-select" style="width:100%;">
+            <% var currentSiblingIds = siblings.map(function(s){ return s.id; }); %>
+            <% allStudents.forEach(function(s) { %>
+                <option value="<%= s.id %>" data-name="<%= s.full_name.toLowerCase() %>" <%= currentSiblingIds.indexOf(s.id) !== -1 ? 'selected' : '' %>>
+                    <%= s.full_name %><%= s.class ? ' (' + s.class + ')' : '' %>
+                </option>
+            <% }); %>
+        </select>
+        <p style="font-size:12px;color:#666;">Hold Ctrl/Cmd to select more than one. Selected siblings stay selected even while you're filtering.</p>
+        <% if (!student.id) { %>
+            <p style="font-size:12px;color:#9E1249;background:#FBEAEA;padding:8px 10px;border-radius:6px;">If you select a sibling here, this student will automatically share that sibling's parent record — any parent details you type into the fields above will be ignored. Only fill in the parent fields above if this student has no sibling already in the system.</p>
+        <% } %>
+    </div>
+    <script>
+        (function() {
+            var searchBox = document.getElementById('sibling-search');
+            var select = document.getElementById('sibling-select');
+            if (!searchBox || !select) return;
+            searchBox.addEventListener('input', function() {
+                var term = searchBox.value.toLowerCase();
+                Array.from(select.options).forEach(function(opt) {
+                    var matches = opt.getAttribute('data-name').indexOf(term) !== -1;
+                    // Never hide an already-selected option, even if it doesn't
+                    // match the current search - so a selection can't be lost
+                    // by accident just by typing something else afterward.
+                    opt.hidden = !matches && !opt.selected;
+                });
+            });
+        })();
+    </script>
+    <% } %>
+
+    <div class="card">
+        <h3>Documents</h3>
+        <% if (typeof documents !== 'undefined' && documents.length > 0) { %>
+            <% documents.forEach(function(d) { %>
+                <div style="padding:6px 0; border-bottom:1px solid #eee;">
+                    <%= d.label %> — <a href="/students/<%= student.id %>/documents/<%= d.id %>" target="_blank">View</a>
+                </div>
+            <% }); %>
+        <% } else { %>
+            <p style="color:#666; font-size:14px;">No documents on file yet.</p>
+        <% } %>
+
+        <p style="margin-top:15px; font-weight:600;">Documents to Upload</p>
+        <p style="font-size:13px; color:#666; margin-bottom:10px;">Please upload the following documents (PDF, JPG, or PNG format, max 5MB each):</p>
+
+        <div style="margin-bottom:10px;">
+            <label for="birth_certificate" style="display:block; font-size:13px; font-weight:600; margin-bottom:3px;">Child's Birth Certificate <span style="color:#c62828;">*</span></label>
+            <input type="file" id="birth_certificate" name="birth_certificate" accept=".pdf,.jpg,.jpeg,.png">
+        </div>
+        <div style="margin-bottom:10px;">
+            <label for="vaccination_record" style="display:block; font-size:13px; font-weight:600; margin-bottom:3px;">Vaccination Record <span style="color:#c62828;">*</span></label>
+            <input type="file" id="vaccination_record" name="vaccination_record" accept=".pdf,.jpg,.jpeg,.png">
+        </div>
+        <div style="margin-bottom:10px;">
+            <label for="child_photo" style="display:block; font-size:13px; font-weight:600; margin-bottom:3px;">Passport Photo of Child <span style="color:#c62828;">*</span></label>
+            <input type="file" id="child_photo" name="child_photo" accept=".jpg,.jpeg,.png">
+        </div>
+
+        <details style="margin-top:12px;">
+            <summary style="cursor:pointer; font-size:13px; color:#1C3D5E; font-weight:600;">Attach a different document (report card, medical form, etc.)</summary>
+            <div style="margin-top:10px;">
+                <input type="text" name="new_document_label" placeholder="Document name, e.g. Report Card" style="width:100%; margin-bottom:8px;">
+                <input type="file" name="new_document_file" accept=".pdf,.jpg,.jpeg,.png">
+            </div>
+        </details>
+    </div>
+
+    <% if (typeof notes !== 'undefined') { %>
+    <div class="card">
+        <h3>Notes</h3>
+        <% notes.forEach(function(n) { %>
+            <div class="note-entry">
+                <div class="note-meta"><%= new Date(n.created_at).toLocaleString() %> — <strong><%= n.author_name %></strong></div>
+                <div><%= n.note_text %></div>
+            </div>
+        <% }); %>
+        <label style="margin-top:12px;">Add a note</label>
+        <textarea name="new_note" rows="3" style="width:100%;" placeholder="e.g. Spoke to mother about fee balance."></textarea>
+    </div>
+    <% } %>
+
+    <button type="submit" class="btn btn-pink">Save</button>
+    <a href="/students" class="btn btn-outline">Cancel</a>
+</form>
+<%- include('../partials/footer') %>
