@@ -1,6 +1,6 @@
 <%- include('partials/auth-top', { pageTitle: 'Staff sign in', portal: 'staff' }) %>
-<h2>Sign In</h2>
-<p class="lead">Use your account credentials to continue.</p>
+<div class="hello">Hello!<span class="greet" data-greet>Welcome back</span></div>
+<h2><span class="accent">Login</span> Your Account</h2>
 <% if (error) { %><div class="error"><%= error %></div><% } %>
 <form method="POST" action="/login">
     <label for="email">Email</label>

@@ -1,6 +1,6 @@
 const pool = require('../db/pool');
 const { getInvoiceBalance } = require('./fees');
-const { NAVY, PINK, CREAM, LIGHT_BORDER, GREY, DARK_GREY, GREEN, RED, WHITE, fmt, fmtDateLong, drawLetterhead, summaryRow } = require('./statementPdf');
+const { RULE, NAVY, PINK, CREAM, LIGHT_BORDER, GREY, DARK_GREY, GREEN, RED, WHITE, fmt, fmtDateLong, drawLetterhead, summaryRow } = require('./statementPdf');
 
 async function generateReceiptHandler(req, res) {
     const payment = (await pool.query('SELECT * FROM payments WHERE id = $1', [req.params.id])).rows[0];
@@ -111,7 +111,7 @@ async function generateReceiptHandler(req, res) {
         const fontName = options.bold ? 'Times-Bold' : 'Times-Roman';
         const fontSize = options.fontSize || 9;
         const paddingX = 6;
-        const paddingY = 7;
+        const paddingY = 6;
 
         doc.font(fontName).fontSize(fontSize);
         const heights = cells.map((cell, i) =>
@@ -119,7 +119,7 @@ async function generateReceiptHandler(req, res) {
         );
         let rowHeight = Math.max(...heights, 16) + paddingY * 2;
         if (!options.header) {
-            rowHeight = Math.max(rowHeight, 28);
+            rowHeight = Math.max(rowHeight, 22);
         }
 
         if (doc.y + rowHeight > pageHeight - 85) {
@@ -133,13 +133,12 @@ async function generateReceiptHandler(req, res) {
             doc.rect(left, actualY, tableWidth, rowHeight).fillColor(options.background).fill();
         }
 
-        let x = left;
-        for (let i = 0; i < cols.length; i++) {
-            doc.rect(x, actualY, cols[i].width, rowHeight).lineWidth(0.5).strokeColor(LIGHT_BORDER).stroke();
-            x += cols[i].width;
-        }
+        // Bank-statement style: white rows separated by a thin rule, no cell boxes.
+        const ruleY = actualY + rowHeight;
+        doc.moveTo(left, ruleY).lineTo(left + tableWidth, ruleY)
+            .lineWidth(options.strongRule ? 0.9 : 0.4).strokeColor(options.strongRule ? '#9AA3B5' : RULE).stroke();
 
-        x = left;
+        let x = left;
         cells.forEach((cell, i) => {
             doc.font(fontName).fontSize(fontSize).fillColor(options.textColor || DARK_GREY);
             doc.text(String(cell ?? ''), x + paddingX, actualY + paddingY, {
@@ -166,7 +165,7 @@ async function generateReceiptHandler(req, res) {
         const amount = parseFloat(item.amount);
         drawTableRow(
             [item.description.split(' ')[0] || 'Fee', `${invoice.term} \u2014 ${item.description}`, '1', fmt(amount), fmt(amount)],
-            { background: '#FAF9F6', textColor: DARK_GREY }
+            { textColor: DARK_GREY }
         );
     });
 
@@ -177,7 +176,7 @@ async function generateReceiptHandler(req, res) {
 
     summaryRow(doc, summaryX, summaryWidth, 'Subtotal', fmt(invoiceTotal));
     summaryRow(doc, summaryX, summaryWidth, `Amount Paid (Receipt ${payment.receipt_number})`, fmt(parseFloat(payment.amount)));
-    doc.moveTo(summaryX, doc.y).lineTo(summaryX + summaryWidth, doc.y).lineWidth(0.6).strokeColor(LIGHT_BORDER).stroke();
+    doc.moveTo(summaryX, doc.y).lineTo(summaryX + summaryWidth, doc.y).lineWidth(0.6).strokeColor(RULE).stroke();
     doc.y += 5;
     summaryRow(doc, summaryX, summaryWidth, 'Balance Due', fmt(invoiceBalance), { bold: true, size: 11, color: invoiceBalance > 0 ? RED : GREEN });
 
@@ -196,7 +195,7 @@ async function generateReceiptHandler(req, res) {
 
     doc.moveDown(2.6);
     const footerLineY = doc.y;
-    doc.moveTo(left, footerLineY).lineTo(pageWidth - right, footerLineY).lineWidth(0.7).strokeColor(LIGHT_BORDER).stroke();
+    doc.moveTo(left, footerLineY).lineTo(pageWidth - right, footerLineY).lineWidth(0.7).strokeColor(RULE).stroke();
     doc.moveDown(0.9);
     doc.font('Times-Italic').fontSize(7.5).fillColor('#888888').text(
         'Please retain this invoice for your records. Amounts are in USD unless otherwise indicated. For any billing queries, contact the school office at info@royalnest.co.zw.',

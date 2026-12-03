@@ -5,13 +5,14 @@ const { logAction } = require('./audit');
 // matching the school's actual brand rather than a generic template color.
 const NAVY = '#1B3A8C';
 const PINK = '#C8336F';
-const CREAM = '#FBF6EC';
-const LIGHT_BORDER = '#E3DCC9';
+const CREAM = '#F3F6FB';
+const LIGHT_BORDER = '#DDE2EA';
 const GREY = '#777777';
 const DARK_GREY = '#333333';
 const GREEN = '#2E7D32';
 const RED = '#C62828';
 const WHITE = '#FFFFFF';
+const RULE = '#DDE2EA';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const MONTHS_FULL = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -204,7 +205,7 @@ async function generateStatementHandler(req, res) {
         const fontName = options.bold ? 'Times-Bold' : 'Times-Roman';
         const fontSize = options.fontSize || 8.5;
         const paddingX = 6;
-        const paddingY = 7;
+        const paddingY = 6;
 
         doc.font(fontName).fontSize(fontSize);
         const heights = cells.map((cell, i) =>
@@ -212,7 +213,7 @@ async function generateStatementHandler(req, res) {
         );
         let rowHeight = Math.max(...heights, 16) + paddingY * 2;
         if (!options.header) {
-            rowHeight = Math.max(rowHeight, 28);
+            rowHeight = Math.max(rowHeight, 22);
         }
 
         if (doc.y + rowHeight > pageHeight - 85) {
@@ -226,13 +227,12 @@ async function generateStatementHandler(req, res) {
             doc.rect(left, actualY, tableWidth, rowHeight).fillColor(options.background).fill();
         }
 
-        let x = left;
-        for (let i = 0; i < cols.length; i++) {
-            doc.rect(x, actualY, cols[i].width, rowHeight).lineWidth(0.5).strokeColor(LIGHT_BORDER).stroke();
-            x += cols[i].width;
-        }
+        // Bank-statement style: white rows separated by a thin rule, no cell boxes.
+        const ruleY = actualY + rowHeight;
+        doc.moveTo(left, ruleY).lineTo(left + tableWidth, ruleY)
+            .lineWidth(options.strongRule ? 0.9 : 0.4).strokeColor(options.strongRule ? '#9AA3B5' : RULE).stroke();
 
-        x = left;
+        let x = left;
         cells.forEach((cell, i) => {
             doc.font(fontName).fontSize(fontSize).fillColor(options.textColor || DARK_GREY);
             doc.text(String(cell ?? ''), x + paddingX, actualY + paddingY, {
@@ -255,14 +255,15 @@ async function generateStatementHandler(req, res) {
     });
     doc.y = headerRowY + 27;
 
-    drawTableRow([fmtDate(periodStart), '\u2014', 'Opening Balance', '', '', fmt(openingBalance)], { background: CREAM, bold: true, textColor: NAVY });
+    drawTableRow([fmtDate(periodStart), '', 'Opening Balance', '', '', fmt(openingBalance)], { bold: true, textColor: NAVY });
+    if (!ledger.length) drawTableRow(['', '', 'No transactions in this period', '', '', ''], { textColor: GREY });
     ledger.forEach((t) => {
         drawTableRow(
             [fmtDate(t.date), t.reference, t.description, t.debit ? fmt(t.debit) : '', t.credit ? fmt(t.credit) : '', fmt(t.balance)],
-            { background: '#FAF9F6', textColor: DARK_GREY }
+            { textColor: DARK_GREY }
         );
     });
-    drawTableRow([fmtDate(periodEnd), '\u2014', 'Closing Balance', '', '', fmt(closingBalance)], { background: CREAM, bold: true, textColor: NAVY });
+    drawTableRow([fmtDate(periodEnd), '', 'Closing Balance', '', '', fmt(closingBalance)], { bold: true, textColor: NAVY, strongRule: true });
 
     // ---------- Summary ----------
     doc.moveDown(2);
@@ -272,7 +273,7 @@ async function generateStatementHandler(req, res) {
     summaryRow(doc, summaryX, summaryWidth, 'Opening Balance', fmt(openingBalance));
     summaryRow(doc, summaryX, summaryWidth, 'Total Charges', fmt(totalCharges));
     summaryRow(doc, summaryX, summaryWidth, 'Total Payments Received', fmt(totalPayments));
-    doc.moveTo(summaryX, doc.y).lineTo(summaryX + summaryWidth, doc.y).lineWidth(0.6).strokeColor(LIGHT_BORDER).stroke();
+    doc.moveTo(summaryX, doc.y).lineTo(summaryX + summaryWidth, doc.y).lineWidth(0.6).strokeColor(RULE).stroke();
     doc.y += 5;
     summaryRow(doc, summaryX, summaryWidth, 'Closing Balance', fmt(closingBalance), { bold: true, size: 11, color: NAVY });
     doc.moveDown(1.3);
@@ -285,7 +286,7 @@ async function generateStatementHandler(req, res) {
 
     doc.moveDown(2.6);
     const footerLineY = doc.y;
-    doc.moveTo(left, footerLineY).lineTo(pageWidth - right, footerLineY).lineWidth(0.7).strokeColor(LIGHT_BORDER).stroke();
+    doc.moveTo(left, footerLineY).lineTo(pageWidth - right, footerLineY).lineWidth(0.7).strokeColor(RULE).stroke();
     doc.moveDown(0.9);
     doc.font('Times-Italic').fontSize(7.5).fillColor('#888888').text(
         'This statement reflects all transactions posted to the above account for the period shown. Amounts are in USD unless otherwise indicated. Please retain this statement for your records and contact the school office at info@royalnest.co.zw with any queries.',
@@ -296,4 +297,4 @@ async function generateStatementHandler(req, res) {
     doc.end();
 }
 
-module.exports = { generateStatementHandler, drawLetterhead, summaryRow, NAVY, PINK, CREAM, LIGHT_BORDER, GREY, DARK_GREY, GREEN, RED, WHITE, fmt, fmtDate, fmtDateLong, fmtGenerated };
+module.exports = { generateStatementHandler, drawLetterhead, summaryRow, RULE, NAVY, PINK, CREAM, LIGHT_BORDER, GREY, DARK_GREY, GREEN, RED, WHITE, fmt, fmtDate, fmtDateLong, fmtGenerated };
