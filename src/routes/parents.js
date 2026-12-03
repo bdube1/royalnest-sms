@@ -2,11 +2,11 @@ const express = require('express');
 const pool = require('../db/pool');
 const { logAction, diff } = require('../services/audit');
 const { getParentChildren, sendParentPortalInvite } = require('../services/parents');
-const { requireAuth, requireRole } = require('../middleware/auth');
+const { requireAuth, requirePermission } = require('../middleware/auth');
 
 const router = express.Router();
 router.use(requireAuth);
-router.use(requireRole('admin', 'office_staff'));
+router.use(requirePermission('parents.manage'));
 
 router.get('/', async (req, res) => {
     const { q } = req.query;

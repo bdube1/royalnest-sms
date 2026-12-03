@@ -1,9 +1,9 @@
 <%- include('layout-header', { title: 'Progress Reports' }) %>
 <h1>Progress Reports</h1>
-<p style="color:#666; margin-bottom:20px;">Released progress reports for your children.</p>
+<p style="color:var(--muted); margin-bottom:20px;">Released progress reports for your children.</p>
 
 <% if (reports.length === 0) { %>
-    <div class="card"><p style="color:#666;">No progress reports have been released yet.</p></div>
+    <div class="card"><p style="color:var(--muted);">No progress reports have been released yet.</p></div>
 <% } %>
 
 <% reports.forEach(function(r) { %>

@@ -1,12 +1,12 @@
 <%- include('../partials/header', { title: student.full_name || 'Add Student' }) %>
-<h1><%= student.full_name || 'Add Student' %><% if (student.student_number) { %> <span style="font-weight:400; color:#666; font-size:16px;">(<%= student.student_number %>)</span><% } %></h1>
+<h1><%= student.full_name || 'Add Student' %><% if (student.student_number) { %> <span style="font-weight:400; color:var(--muted); font-size:16px;">(<%= student.student_number %>)</span><% } %></h1>
 
 <% if (typeof sourceApplication !== 'undefined' && sourceApplication) { %>
-    <p style="font-size:13px;color:#666;">Enrolled from application <a href="/applications/<%= sourceApplication.id %>"><%= sourceApplication.reference %></a></p>
+    <p style="font-size:13px;color:var(--muted);">Enrolled from application <a href="/applications/<%= sourceApplication.id %>"><%= sourceApplication.reference %></a></p>
 <% } %>
 
 <% if (typeof saved !== 'undefined' && saved) { %>
-    <div style="background:#E9F5E9; color:#2e7d32; padding:12px 16px; border-radius:6px; margin-bottom:16px;">✓ Saved successfully.</div>
+    <div class="flash">✓ Saved successfully.</div>
 <% } %>
 
 <% if (typeof invoices !== 'undefined') { %>
@@ -27,7 +27,7 @@
             </tbody>
         </table>
     <% } else { %>
-        <p style="color:#666;">No invoices yet.</p>
+        <p style="color:var(--muted);">No invoices yet.</p>
     <% } %>
     <a href="/fees/students/<%= student.id %>/invoices/new" class="btn btn-pink" style="margin-top:10px;">New Invoice</a>
     <a href="/fees/students/<%= student.id %>/statement" class="btn btn-outline" style="margin-top:10px;" target="_blank">Download Statement</a>
@@ -140,7 +140,7 @@
                 </option>
             <% }); %>
         </select>
-        <p style="font-size:12px;color:#666;">Hold Ctrl/Cmd to select more than one. Selected siblings stay selected even while you're filtering.</p>
+        <p style="font-size:12px;color:var(--muted);">Hold Ctrl/Cmd to select more than one. Selected siblings stay selected even while you're filtering.</p>
         <% if (!student.id) { %>
             <p style="font-size:12px;color:#9E1249;background:#FBEAEA;padding:8px 10px;border-radius:6px;">If you select a sibling here, this student will automatically share that sibling's parent record — any parent details you type into the fields above will be ignored. Only fill in the parent fields above if this student has no sibling already in the system.</p>
         <% } %>
@@ -173,11 +173,11 @@
                 </div>
             <% }); %>
         <% } else { %>
-            <p style="color:#666; font-size:14px;">No documents on file yet.</p>
+            <p style="color:var(--muted); font-size:14px;">No documents on file yet.</p>
         <% } %>
 
         <p style="margin-top:15px; font-weight:600;">Documents to Upload</p>
-        <p style="font-size:13px; color:#666; margin-bottom:10px;">Please upload the following documents (PDF, JPG, or PNG format, max 5MB each):</p>
+        <p style="font-size:13px; color:var(--muted); margin-bottom:10px;">Please upload the following documents (PDF, JPG, or PNG format, max 5MB each):</p>
 
         <div style="margin-bottom:10px;">
             <label for="birth_certificate" style="display:block; font-size:13px; font-weight:600; margin-bottom:3px;">Child's Birth Certificate <span style="color:#c62828;">*</span></label>
@@ -193,7 +193,7 @@
         </div>
 
         <details style="margin-top:12px;">
-            <summary style="cursor:pointer; font-size:13px; color:#1C3D5E; font-weight:600;">Attach a different document (report card, medical form, etc.)</summary>
+            <summary style="cursor:pointer; font-size:13px; color:var(--blue-800); font-weight:600;">Attach a different document (report card, medical form, etc.)</summary>
             <div style="margin-top:10px;">
                 <input type="text" name="new_document_label" placeholder="Document name, e.g. Report Card" style="width:100%; margin-bottom:8px;">
                 <input type="file" name="new_document_file" accept=".pdf,.jpg,.jpeg,.png">

@@ -232,18 +232,43 @@ docker compose exec app node src/db/seed-admin.js "your-real-email@royalnest.co.
 http://157.230.183.222:3000
 ```
 
-## Upgrading later (e.g. after I send you Stage 3)
+## Upgrading later
 
 ```bash
-docker compose exec app npm run migrate    # applies any new database tables/columns - safe to run anytime
-docker compose up -d --build               # rebuilds the app with the new code
+git pull
+docker compose up -d --build
 ```
 
-`npm run migrate` is always safe to run, including on a server that
-already has real data in it — every statement in the schema only adds
-what's missing, it never touches or drops anything that already
-exists. This has been specifically tested by running it twice in a
-row and confirming nothing breaks the second time.
+The container brings the database up to date every time it starts
+(`node src/db/migrate.js`, then the app), so there is no separate
+migrate step. Every statement in the schema only adds what's missing;
+it never drops anything that already exists, so it is safe to run on a
+server with real data, any number of times.
+
+## Roles and privileges
+
+Administration → Roles & Privileges. A role is a set of privileges
+(view students, record payments, release progress reports, …); give a
+user a role on the Users page. The three original roles (Administrator,
+Office Staff, Teacher) stay with the access they always had.
+"Only the classes assigned to each user" limits a role to the classes
+ticked against each user, the way teachers work. The Administrator role
+always has every privilege, and the system will not let the last active
+administrator be demoted or deactivated.
+
+## Fees: how balances work
+
+A child's balance is every invoice charge minus every payment. Payments
+settle the oldest invoice first, which is what sets each invoice's
+Paid / Partially Paid / Unpaid status. Unpaid balances are not copied
+onto the next term's invoice (that used to count them twice; old
+"Balance brought forward" lines are now kept only for the record).
+A payment recorded by mistake is voided with a reason, and an invoice
+issued by mistake is cancelled; both stay on record and stop counting.
+
+Reports → Fee Statement finds a child by name, student number or
+parent's name and shows debits, credits and a running balance for any
+date range, with PDF, Excel and CSV downloads.
 
 ## Step 7 (once you're ready to go live for real): put a domain and HTTPS in front of it
 

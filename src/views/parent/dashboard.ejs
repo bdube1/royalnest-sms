@@ -1,6 +1,6 @@
 <%- include('layout-header', { title: 'Dashboard', activeNav: 'dashboard' }) %>
 <h1>Welcome<% if (parentName) { %>, <%= parentName.split(' ')[0] %><% } %></h1>
-<p style="color:#666; margin-bottom:24px;">Here's how much each of your children currently owes, at a glance.</p>
+<p style="color:var(--muted); margin-bottom:24px;">Here's how much each of your children currently owes, at a glance.</p>
 
 <div class="stat-row">
     <div class="stat-box">
@@ -14,20 +14,20 @@
 </div>
 
 <% if (children.length === 0) { %>
-    <div class="card"><p style="color:#666;">No children are linked to your account yet. Contact the school office if this doesn't look right.</p></div>
+    <div class="card"><p style="color:var(--muted);">No children are linked to your account yet. Contact the school office if this doesn't look right.</p></div>
 <% } %>
 
 <% children.forEach(function(c) { %>
     <div class="child-card" onclick="window.location='<%= basePath %>/students/<%= c.id %>'">
         <div>
             <strong style="font-size:17px;"><%= c.full_name %></strong>
-            <div style="color:#666; font-size:13px; margin-top:4px;">
+            <div style="color:var(--muted); font-size:13px; margin-top:4px;">
                 <%= c.student_number || '' %><% if (c.class) { %> · <%= c.class %><% } %>
                 <span class="badge badge-<%= c.status.toLowerCase() %>" style="margin-left:8px;"><%= c.status %></span>
             </div>
         </div>
         <div style="text-align:right;">
-            <div style="font-size:12px; color:#666;">Balance Owing</div>
+            <div style="font-size:12px; color:var(--muted);">Balance Owing</div>
             <div style="font-size:20px; font-weight:700; color:<%= c.balance > 0 ? '#c62828' : '#2e7d32' %>;">$<%= c.balance.toFixed(2) %></div>
         </div>
     </div>

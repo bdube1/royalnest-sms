@@ -1,4 +1,11 @@
-<%- include('partials/header', { title: 'Error' }) %>
+<% const isParentSide = typeof parent !== 'undefined' && parent && !(typeof user !== 'undefined' && user); %>
+<% if (isParentSide) { %><%- include('parent/layout-header', { title: 'Error', basePath: typeof basePath !== 'undefined' ? basePath : '/parent' }) %><% } else { %><%- include('partials/header', { title: 'Error' }) %><% } %>
 <div class="error-box"><%= message %></div>
-<a href="/students" class="btn">Back to Students</a>
-<%- include('partials/footer') %>
+<% if (isParentSide) { %>
+    <a href="<%= typeof basePath !== 'undefined' ? basePath : '/parent' %>/dashboard" class="btn">Back to Dashboard</a>
+<% } else if (typeof user !== 'undefined' && user) { %>
+    <a href="javascript:history.back()" class="btn btn-outline">Go Back</a> <a href="/dashboard" class="btn">Dashboard</a>
+<% } else { %>
+    <a href="/login" class="btn">Log In</a>
+<% } %>
+<% if (isParentSide) { %><%- include('parent/layout-footer') %><% } else { %><%- include('partials/footer') %><% } %>

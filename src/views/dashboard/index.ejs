@@ -1,64 +1,75 @@
 <%- include('../partials/header', { title: 'Dashboard' }) %>
-<h1>Dashboard</h1>
+<% const hour = new Date().getHours(); const greet = hour < 12 ? 'Good morning' : (hour < 17 ? 'Good afternoon' : 'Good evening'); %>
+<div class="page-head">
+    <div><h1><%= greet %>, <%= (user.display_name || '').split(' ')[0] %></h1><div class="sub"><%= user.role_name || '' %><% if (isStaffOrAdmin && stats.currentTerm) { %> · <%= stats.currentTerm %><% } %></div></div>
+    <div class="actions">
+        <% if (can('students.edit')) { %><a href="/students/new" class="btn btn-pink">+ Add Student</a><% } %>
+        <% if (can('reports.view')) { %><a href="/reports/statements" class="btn btn-outline"><%- icon('statement') %> Fee Statement</a><% } %>
+        <% if (can('attendance.record')) { %><a href="/attendance" class="btn btn-outline"><%- icon('attendance') %> Attendance</a><% } %>
+    </div>
+</div>
 
 <% if (isStaffOrAdmin) { %>
-<div class="balance-summary" style="flex-wrap:wrap;">
-    <div class="balance-box"><div class="label">Active Students</div><div class="amount"><%= stats.totalStudents %></div></div>
-    <div class="balance-box"><div class="label">Parents Enrolled</div><div class="amount"><%= stats.totalParents %></div></div>
-    <div class="balance-box"><div class="label">Applications Awaiting Review</div><div class="amount"><%= stats.pendingApplications %></div></div>
+<div class="stat-grid">
+    <a class="stat-box sky" href="<%= can('students.view') ? '/students' : '#' %>"><div class="label">Active Students</div><div class="amount"><%= stats.totalStudents %></div></a>
+    <a class="stat-box green" href="<%= can('parents.manage') ? '/parents' : '#' %>"><div class="label">Parents Enrolled</div><div class="amount"><%= stats.totalParents %></div></a>
+    <a class="stat-box orange" href="<%= can('applications.view') ? '/applications?status=New' : '#' %>"><div class="label">Applications Awaiting Review</div><div class="amount"><%= stats.pendingApplications %></div></a>
 </div>
-<div class="balance-summary" style="flex-wrap:wrap;">
-    <div class="balance-box"><div class="label">Fees Collected<% if (stats.currentTerm) { %> — <%= stats.currentTerm %><% } %></div><div class="amount" style="color:#2e7d32;">$<%= stats.feesCollectedThisTerm.toFixed(2) %></div></div>
-    <div class="balance-box <%= stats.outstandingTotal > 0 ? 'owing' : '' %>"><div class="label">Total Outstanding Fees</div><div class="amount">$<%= stats.outstandingTotal.toFixed(2) %></div></div>
+<% if (can('fees.view', 'reports.view')) { %>
+<div class="stat-grid">
+    <div class="stat-box green"><div class="label">Fees Collected<% if (stats.currentTerm) { %> — <%= stats.currentTerm %><% } %></div><div class="amount" style="color:var(--ok);"><%= money(stats.feesCollectedThisTerm) %></div></div>
+    <a class="stat-box rose <%= stats.outstandingTotal > 0 ? 'owing' : '' %>" href="<%= can('fees.view') ? '/fees/arrears' : '#' %>"><div class="label">Total Outstanding Fees</div><div class="amount"><%= money(stats.outstandingTotal) %></div><div class="hint">See who owes</div></a>
 </div>
+<% } %>
 
-<div class="card">
+<div class="stat-grid" style="grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));">
+<div class="card" style="margin:0;">
     <h3>Students by Class</h3>
     <% if (stats.studentsByClass.length === 0) { %>
-        <p style="color:#666;">No active students yet.</p>
-    <% } else { %>
-        <table>
-            <thead><tr><th>Class</th><th>Active Students</th></tr></thead>
-            <tbody>
-                <% stats.studentsByClass.forEach(function(c) { %>
-                    <tr><td><%= c.class || '(no class set)' %></td><td><%= c.c %></td></tr>
-                <% }); %>
-            </tbody>
-        </table>
+        <p class="muted">No active students yet.</p>
+    <% } else { const maxC = Math.max.apply(null, stats.studentsByClass.map(function(c){ return Number(c.c); })); %>
+        <% stats.studentsByClass.forEach(function(c) { %>
+            <div style="margin:10px 0;">
+                <div class="actions" style="justify-content:space-between; font-size:13.5px;"><strong><%= c.class || '(no class set)' %></strong><span class="muted"><%= c.c %></span></div>
+                <div style="height:9px; border-radius:99px; background:var(--blue-50); overflow:hidden; margin-top:5px;">
+                    <div style="height:100%; width:<%= Math.max(4, Math.round(100 * Number(c.c) / maxC)) %>%; border-radius:99px; background:linear-gradient(90deg, var(--blue-600), var(--rose-500));"></div>
+                </div>
+            </div>
+        <% }); %>
     <% } %>
 </div>
 
-<div class="card">
+<div class="card" style="margin:0;">
     <h3>Recent Applications</h3>
     <% if (stats.recentApplications.length === 0) { %>
-        <p style="color:#666;">No applications yet.</p>
+        <p class="muted">No applications yet.</p>
     <% } else { %>
         <table>
-            <thead><tr><th>Reference</th><th>Child</th><th>Status</th><th>Received</th></tr></thead>
+            <thead><tr><th>Child</th><th>Status</th><th>Received</th></tr></thead>
             <tbody>
                 <% stats.recentApplications.forEach(function(a) { %>
                     <tr onclick="window.location='/applications'" style="cursor:pointer;">
-                        <td><%= a.reference %></td>
-                        <td><%= a.child_full_name %></td>
+                        <td><strong><%= a.child_full_name %></strong><div class="muted" style="font-size:12px;"><%= a.reference %></div></td>
                         <td><span class="badge badge-<%= a.status.toLowerCase() %>"><%= a.status %></span></td>
-                        <td><%= new Date(a.created_at).toLocaleDateString() %></td>
+                        <td><%= day(a.created_at) %></td>
                     </tr>
                 <% }); %>
             </tbody>
         </table>
     <% } %>
 </div>
+</div>
 <% } %>
 
 <% if (teacherStats) { %>
-<div class="balance-summary" style="flex-wrap:wrap;">
-    <div class="balance-box"><div class="label">Your Classes</div><div class="amount" style="font-size:16px;"><%= teacherStats.classes.join(', ') %></div></div>
-    <div class="balance-box"><div class="label">Your Students</div><div class="amount"><%= teacherStats.myStudents %></div></div>
-    <div class="balance-box"><div class="label">Attendance Marked Today</div><div class="amount"><%= teacherStats.markedToday %></div></div>
+<div class="stat-grid">
+    <div class="stat-box sky"><div class="label">Your Classes</div><div class="amount" style="font-size:18px;"><%= teacherStats.classes.join(', ') %></div></div>
+    <div class="stat-box green"><div class="label">Your Students</div><div class="amount"><%= teacherStats.myStudents %></div></div>
+    <div class="stat-box orange"><div class="label">Attendance Marked Today</div><div class="amount"><%= teacherStats.markedToday %></div></div>
 </div>
-<p><a href="/attendance" class="btn btn-pink">Take Attendance</a> <a href="/progress-reports" class="btn btn-outline">Progress Reports</a></p>
-<% } else if (typeof user !== 'undefined' && user && user.role === 'teacher') { %>
-<p style="color:#666;">You don't have a class assigned yet — ask an administrator to set this on your account.</p>
+<div class="actions"><a href="/attendance" class="btn btn-pink">Take Attendance</a> <a href="/progress-reports" class="btn btn-outline">Progress Reports</a></div>
+<% } else if (user.limited_to_classes) { %>
+<div class="card muted">You don't have a class assigned yet — ask an administrator to set this on your account.</div>
 <% } %>
 
 <%- include('../partials/footer') %>

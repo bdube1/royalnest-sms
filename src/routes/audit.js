@@ -1,11 +1,11 @@
 const express = require('express');
 const { getAuditLog } = require('../services/audit');
-const { requireAuth, requireRole } = require('../middleware/auth');
+const { requireAuth, requirePermission } = require('../middleware/auth');
 
 const router = express.Router();
 
 router.use(requireAuth);
-router.use(requireRole('admin'));
+router.use(requirePermission('audit.view'));
 
 router.get('/', async (req, res) => {
     const { object_type, date_from, date_to } = req.query;

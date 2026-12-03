@@ -44,7 +44,7 @@ router.get('/students/:studentId', requireOwnChild, async (req, res) => {
     const receipts = (await pool.query(
         `SELECT p.*, i.invoice_number, i.term FROM payments p
          JOIN invoices i ON i.id = p.invoice_id
-         WHERE i.student_id = $1 ORDER BY p.paid_at DESC`,
+         WHERE i.student_id = $1 AND p.voided_at IS NULL ORDER BY p.paid_at DESC`,
         [student.id]
     )).rows;
 
@@ -76,7 +76,7 @@ router.get('/payments/:paymentId/receipt', async (req, res, next) => {
         `SELECT 1 FROM payments p
          JOIN invoices i ON i.id = p.invoice_id
          JOIN students s ON s.id = i.student_id
-         WHERE p.id = $1 AND s.parent_id = $2`,
+         WHERE p.id = $1 AND s.parent_id = $2 AND p.voided_at IS NULL`,
         [req.params.paymentId, req.parent.id]
     );
     if (owned.rows.length === 0) {
@@ -94,7 +94,7 @@ router.get('/receipts', async (req, res) => {
          FROM payments p
          JOIN invoices i ON i.id = p.invoice_id
          JOIN students s ON s.id = i.student_id
-         WHERE s.parent_id = $1
+         WHERE s.parent_id = $1 AND p.voided_at IS NULL
          ORDER BY p.paid_at DESC, p.created_at DESC`,
         [req.parent.id]
     )).rows;

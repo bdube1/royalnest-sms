@@ -1,0 +1,41 @@
+<%- include('../partials/header', { title: role.key ? 'Edit ' + role.name : 'New Role', activeNav: 'roles' }) %>
+<div class="page-head"><div><h1><%= role.key ? 'Edit Role' : 'New Role' %></h1><% if (role.key) { %><div class="sub"><%= role.name %></div><% } %></div></div>
+<% if (error) { %><div class="error-box"><%= error %></div><% } %>
+
+<form method="POST" action="<%= role.key ? '/roles/' + role.key : '/roles' %>">
+    <div class="card">
+        <div class="form-grid" style="box-shadow:none; border:0; padding:0; margin:0;">
+            <div><label>Role name</label><input type="text" name="name" value="<%= role.name %>" required maxlength="100"></div>
+            <div><label>Description</label><input type="text" name="description" value="<%= role.description || '' %>" maxlength="200"></div>
+        </div>
+        <% if (!role.is_admin) { %>
+        <label style="display:flex; gap:10px; align-items:flex-start; margin-top:16px; font-weight:600; cursor:pointer;">
+            <input type="checkbox" name="limited_to_classes" value="1" <%= role.limited_to_classes ? 'checked' : '' %> style="margin-top:3px;">
+            <span>Only the classes assigned to each user<br><span class="muted" style="font-weight:500; font-size:13px;">For teachers: attendance and progress reports for their own classes only. Assign classes on the Users page.</span></span>
+        </label>
+        <% } %>
+    </div>
+
+    <div class="card">
+        <h3>Privileges</h3>
+        <% if (role.is_admin) { %>
+            <p class="muted">The Administrator role always has every privilege, including any added in future.</p>
+        <% } else { %>
+        <div class="perm-grid">
+            <% groups.forEach(function(g) { %>
+                <div class="perm-group">
+                    <h4><%= g.group %></h4>
+                    <% g.items.forEach(function(i) { %>
+                        <label><input type="checkbox" name="permissions" value="<%= i.key %>" <%= role.permissions.includes(i.key) ? 'checked' : '' %>> <span><%= i.label %></span></label>
+                    <% }); %>
+                </div>
+            <% }); %>
+        </div>
+        <% } %>
+    </div>
+    <div class="actions">
+        <button type="submit" class="btn btn-pink">Save Role</button>
+        <a href="/roles" class="btn btn-outline">Cancel</a>
+    </div>
+</form>
+<%- include('../partials/footer') %>
