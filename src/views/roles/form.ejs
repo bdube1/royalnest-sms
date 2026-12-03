@@ -11,7 +11,7 @@
         <% if (!role.is_admin) { %>
         <label style="display:flex; gap:10px; align-items:flex-start; margin-top:16px; font-weight:600; cursor:pointer;">
             <input type="checkbox" name="limited_to_classes" value="1" <%= role.limited_to_classes ? 'checked' : '' %> style="margin-top:3px;">
-            <span>Only the classes assigned to each user<br><span class="muted" style="font-weight:500; font-size:13px;">For teachers: attendance and progress reports for their own classes only. Assign classes on the Users page.</span></span>
+            <span>Assigned classes only</span>
         </label>
         <% } %>
     </div>
@@ -19,7 +19,7 @@
     <div class="card">
         <h3>Privileges</h3>
         <% if (role.is_admin) { %>
-            <p class="muted">The Administrator role always has every privilege, including any added in future.</p>
+            <p class="muted">All privileges</p>
         <% } else { %>
         <div class="perm-grid">
             <% groups.forEach(function(g) { %>

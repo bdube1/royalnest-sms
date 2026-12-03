@@ -1,9 +1,9 @@
 <%- include('../partials/header', { title: 'Reports' }) %>
-<div class="page-head"><div><h1>Reports</h1><div class="sub">Preview a report on screen, or export it as CSV, Excel, or PDF.</div></div></div>
+<div class="page-head"><div><h1>Reports</h1></div></div>
 
-<a href="/reports/statements" class="card soft" style="display:flex; align-items:center; gap:16px; text-decoration:none; color:inherit; border-left:5px solid var(--rose-500);">
+<a href="/reports/statements" class="card soft" style="display:flex; align-items:center; gap:16px; text-decoration:none; color:inherit;">
     <span style="width:46px; height:46px; border-radius:14px; display:grid; place-items:center; background:var(--rose-100); color:var(--rose-600); flex-shrink:0;"><%- icon('statement') %></span>
-    <span style="flex:1;"><strong style="font-size:16px; color:var(--blue-900);">Fee Statement</strong><br><span class="muted">One child's invoices and payments for any period, with a running balance. Search by name or student number.</span></span>
+    <span style="flex:1;"><strong style="font-size:15px;">Fee Statement</strong></span>
     <span class="btn btn-pink">Open</span>
 </a>
 
@@ -52,7 +52,6 @@
 
 <div class="card" style="margin:0;">
     <h3>Outstanding Balances</h3>
-    <p class="muted">Every child who owes money, largest balance first.</p>
     <a href="/reports/outstanding-balances" class="btn btn-pink">Preview</a>
     <% if (can('users.manage')) { %>
         <h3 style="margin-top:22px;">Users</h3>

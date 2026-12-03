@@ -8,18 +8,27 @@
 <body>
 <div class="auth <%= portal === 'parent' ? 'parent' : 'staff' %>">
     <aside class="hero" aria-hidden="true">
-        <div class="logo-card">
+        <div class="brand-row">
             <img src="/static/brand/emblem.png" alt="">
-            <div><div class="t1">ROYAL NEST</div><div class="t2">Nursery and Pre-School</div></div>
+            <div class="wordmark">Royal <span>Nest</span></div>
         </div>
-        <span class="egg sky"></span><span class="egg green"></span><span class="egg orange"></span>
-        <div class="copy">
-            <span class="pill"><%= portal === 'parent' ? 'Parent Portal' : 'Staff Portal' %></span>
+        <div class="deco">
+            <div class="sq sq1"></div><div class="sq sq2"></div><div class="sq sq3"></div>
+            <div class="phone">
+                <svg viewBox="0 0 140 70" fill="none"><path d="M4 50 C 30 55, 40 15, 65 22 S 100 45, 136 12" stroke="#2457D6" stroke-width="3" stroke-linecap="round"/></svg>
+                <div class="ph-row"><span class="ph-avatar"></span><span class="ph-bar" style="flex:1;"></span></div>
+                <div class="ph-row"><span class="ph-dot"></span><span class="ph-bar thin" style="flex:1;"></span></div>
+                <span class="ph-bar thin" style="margin-left:32px;width:65%;"></span>
+                <span class="ph-bar thin" style="margin-left:32px;width:45%;"></span>
+            </div>
+        </div>
+        <div class="headline-card">
             <h1>Where little minds grow.</h1>
-            <p class="tagline">For a Royal Future!</p>
+            <p>For a Royal Future!</p>
         </div>
-        <div class="foot">1 St Quintin Road, Eastlea, Harare &nbsp;·&nbsp; royalnest.co.zw</div>
+        <div class="hero-foot">© <%= new Date().getFullYear() %> Royal Nest Nursery &amp; Pre-School</div>
     </aside>
     <main class="panel">
+        <div class="panel-top"><span class="portal-tag"><%= portal === 'parent' ? 'Parent Portal' : 'Staff Portal' %></span></div>
         <div class="form-wrap">
-            <div class="mobile-logo"><img src="/static/brand/logo-full.png" alt="Royal Nest Nursery and Pre-School"></div>
+            <div class="mobile-logo"><img src="/static/brand/emblem.png" alt=""><div class="wordmark">Royal <span>Nest</span></div></div>

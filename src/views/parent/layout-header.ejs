@@ -8,37 +8,42 @@
 <body class="parent-portal">
 <%
     const nav = typeof activeNav !== 'undefined' ? activeNav : '';
-    const link = (href, key, label, ic) => `<a href="${href}" class="${nav === key ? 'active' : ''}">${icon(ic)}<span>${label}</span></a>`;
+    const link = (href, key, label, ic) => `<a href="${href}" class="nav-link${nav === key ? ' active' : ''}">${icon(ic)}<span>${label}</span></a>`;
+    const signedIn = typeof parent !== 'undefined' && parent;
 %>
-<div class="layout">
-    <aside class="sidebar" id="sidebar">
-        <a class="brand" href="<%= basePath %>/dashboard">
-            <span class="mark"><img src="/static/brand/emblem.png" alt=""></span>
-            <span><span class="name">ROYAL NEST</span><span class="sub">Parent Portal</span></span>
-        </a>
-        <nav>
-            <%- link(basePath + '/dashboard', 'dashboard', 'Dashboard', 'home') %>
-            <%- link(basePath + '/receipts', 'receipts', 'Receipts', 'receipts') %>
-            <%- link(basePath + '/progress-reports', 'progress-reports', 'Progress Reports', 'progress') %>
-            <%- link(basePath + '/attendance', 'attendance', 'Attendance Summary', 'attendance') %>
-        </nav>
-        <% if (typeof parent !== 'undefined' && parent) { %>
-        <div class="account">
-            <div class="who">
+<aside class="sidebar" id="sidebar">
+    <a class="brand" href="<%= basePath %>/dashboard"><img src="/static/brand/emblem.png" alt=""><b>Royal <span>Nest</span></b></a>
+    <nav>
+        <%- link(basePath + '/dashboard', 'dashboard', 'Dashboard', 'home') %>
+        <%- link(basePath + '/receipts', 'receipts', 'Receipts', 'receipts') %>
+        <%- link(basePath + '/progress-reports', 'progress-reports', 'Progress Reports', 'progress') %>
+        <%- link(basePath + '/attendance', 'attendance', 'Attendance', 'attendance') %>
+    </nav>
+    <% if (signedIn) { %>
+    <div class="foot">
+        <form action="<%= basePath %>/logout" method="POST"><button type="submit" class="nav-link"><%- icon('logout') %><span>Log Out</span></button></form>
+    </div>
+    <% } %>
+</aside>
+<div class="sidebar-backdrop"></div>
+<div class="main">
+    <header class="topbar">
+        <button class="icon-btn burger" type="button" data-nav-toggle aria-label="Menu" aria-controls="sidebar"><%- icon('menu') %></button>
+        <a class="tb-brand" href="<%= basePath %>/dashboard"><img src="/static/brand/emblem.png" alt=""><b>Royal <span>Nest</span></b></a>
+        <div class="spacer"></div>
+        <% if (signedIn) { %>
+        <details class="user-menu">
+            <summary>
                 <span class="avatar"><%= initials(parent.full_name) %></span>
-                <div style="min-width:0;"><div class="nm"><%= parent.full_name %></div><div class="rl">Parent</div></div>
+                <span class="u-meta"><span class="u-name" style="display:block;"><%= parent.full_name %></span><span class="u-role">Parent</span></span>
+                <%- icon('chevron', 'chev') %>
+            </summary>
+            <div class="menu">
+                <a href="<%= basePath %>/change-password"><%- icon('key') %>Change Password</a>
+                <div class="sep"></div>
+                <form action="<%= basePath %>/logout" method="POST"><button type="submit"><%- icon('logout') %>Log Out</button></form>
             </div>
-            <div class="acts">
-                <a href="<%= basePath %>/change-password">Password</a>
-                <form action="<%= basePath %>/logout" method="POST"><button type="submit">Log Out</button></form>
-            </div>
-        </div>
+        </details>
         <% } %>
-    </aside>
-    <div class="sidebar-backdrop"></div>
-    <div class="main">
-        <header class="topbar">
-            <button class="menu" type="button" data-nav-toggle aria-label="Menu" aria-controls="sidebar"><%- icon('menu') %></button>
-            <a class="tb-brand" href="<%= basePath %>/dashboard"><img src="/static/brand/emblem.png" alt="">Royal Nest</a>
-        </header>
-        <div class="container">
+    </header>
+    <div class="container">

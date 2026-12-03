@@ -1,6 +1,6 @@
 const pool = require('../db/pool');
 const { getInvoiceBalance } = require('./fees');
-const { NAVY, PINK, CREAM, LIGHT_BORDER, GREY, DARK_GREY, GREEN, RED, WHITE, fmt, fmtDateLong } = require('./statementPdf');
+const { NAVY, PINK, CREAM, LIGHT_BORDER, GREY, DARK_GREY, GREEN, RED, WHITE, fmt, fmtDateLong, drawLetterhead, summaryRow } = require('./statementPdf');
 
 async function generateReceiptHandler(req, res) {
     const payment = (await pool.query('SELECT * FROM payments WHERE id = $1', [req.params.id])).rows[0];
@@ -58,15 +58,7 @@ async function generateReceiptHandler(req, res) {
 
     // ---------- Header (identical layout language to the Statement) ----------
     const headerY = 48;
-    doc.font('Times-Bold').fontSize(18).fillColor(NAVY)
-        .text('ROYAL NEST', left, headerY, { width: 300 });
-    doc.font('Times-Bold').fontSize(18).fillColor(PINK)
-        .text('NURSERY & PRE-SCHOOL', left, headerY + 21, { width: 300 });
-
-    doc.font('Times-Roman').fontSize(9).fillColor(GREY)
-        .text('1 St Quintin Road, Eastlea, Harare, Zimbabwe', left, headerY + 48, { width: 310 });
-    doc.font('Times-Roman').fontSize(9).fillColor(GREY)
-        .text('Tel: +263 77 343 7635   \u00B7   info@royalnest.co.zw   \u00B7   www.royalnest.co.zw', left, headerY + 62, { width: 310 });
+    drawLetterhead(doc, left);
 
     const titleX = 340;
     const titleWidth = pageWidth - right - titleX;
@@ -183,13 +175,11 @@ async function generateReceiptHandler(req, res) {
     const summaryWidth = 300;
     const summaryX = pageWidth - right - summaryWidth;
 
-    doc.font('Times-Roman').fontSize(10).fillColor(DARK_GREY);
-    doc.text(`Subtotal                    ${fmt(invoiceTotal)}`, summaryX, doc.y, { width: summaryWidth, align: 'right' });
-    doc.moveDown(0.35);
-    doc.text(`Amount Paid (Receipt ${payment.receipt_number})   ${fmt(parseFloat(payment.amount))}`, summaryX, doc.y, { width: summaryWidth, align: 'right' });
-    doc.moveDown(0.35);
-    doc.font('Times-Bold').fontSize(11).fillColor(invoiceBalance > 0 ? RED : GREEN);
-    doc.text(`Balance Due                 ${fmt(invoiceBalance)}`, summaryX, doc.y, { width: summaryWidth, align: 'right' });
+    summaryRow(doc, summaryX, summaryWidth, 'Subtotal', fmt(invoiceTotal));
+    summaryRow(doc, summaryX, summaryWidth, `Amount Paid (Receipt ${payment.receipt_number})`, fmt(parseFloat(payment.amount)));
+    doc.moveTo(summaryX, doc.y).lineTo(summaryX + summaryWidth, doc.y).lineWidth(0.6).strokeColor(LIGHT_BORDER).stroke();
+    doc.y += 5;
+    summaryRow(doc, summaryX, summaryWidth, 'Balance Due', fmt(invoiceBalance), { bold: true, size: 11, color: invoiceBalance > 0 ? RED : GREEN });
 
     // ---------- Payment information ----------
     doc.moveDown(1.6);

@@ -9,6 +9,25 @@
     if (backdrop) backdrop.addEventListener('click', function () { body.classList.remove('nav-open'); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') body.classList.remove('nav-open'); });
 
+    // ----- Collapsible menu groups: one open at a time -----
+    var groups = document.querySelectorAll('.sidebar .group');
+    groups.forEach(function (g) {
+        var btn = g.querySelector('.group-btn');
+        btn.addEventListener('click', function () {
+            var opening = !g.classList.contains('open');
+            groups.forEach(function (o) { o.classList.remove('open'); o.querySelector('.group-btn').setAttribute('aria-expanded', 'false'); });
+            if (opening) { g.classList.add('open'); btn.setAttribute('aria-expanded', 'true'); }
+        });
+    });
+
+    // ----- User menu: close when clicking elsewhere -----
+    document.addEventListener('click', function (e) {
+        document.querySelectorAll('details.user-menu[open]').forEach(function (d) { if (!d.contains(e.target)) d.removeAttribute('open'); });
+    });
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') document.querySelectorAll('details.user-menu[open]').forEach(function (d) { d.removeAttribute('open'); });
+    });
+
     // ----- Show / hide password -----
     // Two fixed-type inputs kept in sync (one password, one text) rather than
     // switching one input's type at runtime: switching was found to render the

@@ -1,6 +1,6 @@
 <%- include('../partials/header', { title: 'Users' }) %>
 <div class="page-head">
-    <div><h1>Users</h1><div class="sub">Staff accounts and the role each one has.</div></div>
+    <div><h1>Users</h1></div>
     <% if (can('roles.manage')) { %><a href="/roles" class="btn btn-outline"><%- icon('roles') %> Roles &amp; Privileges</a><% } %>
 </div>
 
@@ -8,7 +8,6 @@
 <% if (tempPassword) { %>
     <div class="card soft" style="border:1px dashed #E0B255;">
         <strong>Temporary password:</strong> <code style="font-size:16px; padding:4px 10px;"><%= tempPassword %></code>
-        <p class="muted" style="margin:8px 0 0; font-size:13px;">Pass this on securely to the staff member — it's shown once and can't be retrieved again. They can change it themselves afterward under Change Password.</p>
     </div>
 <% } %>
 

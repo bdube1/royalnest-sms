@@ -9,7 +9,7 @@
     <% } else if (app.status !== 'Accepted') { %>
         <p>This application must be marked <strong>Accepted</strong> before it can be enrolled as a student.</p>
     <% } else { %>
-        <p>This application is Accepted and ready to enrol. All fields and documents will be carried across automatically.</p>
+        <p>Ready to enrol.</p>
         <form method="POST" action="/applications/<%= app.id %>/enrol">
             <button type="submit" class="btn btn-pink">Enrol as Student</button>
         </form>
