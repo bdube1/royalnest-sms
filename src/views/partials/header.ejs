@@ -8,59 +8,68 @@
 <body>
 <%
     const nav = typeof activeNav !== 'undefined' ? activeNav : '';
-    const link = (href, key, label, ic) => `<a href="${href}" class="${nav === key ? 'active' : ''}">${icon(ic)}<span>${label}</span></a>`;
     const signedIn = typeof user !== 'undefined' && user;
+    const link = (href, key, label, ic) => `<a href="${href}" class="nav-link${nav === key ? ' active' : ''}">${icon(ic)}<span>${label}</span></a>`;
+    const groups = [];
+    if (signedIn) {
+        groups.push({ id: 'school', label: 'School', ic: 'school', items: [
+            can('students.view') && ['/students', 'students', 'Students', 'students'],
+            can('parents.manage') && ['/parents', 'parents', 'Parents', 'parents'],
+            can('applications.view') && ['/applications', 'applications', 'Applications', 'applications'],
+        ] });
+        groups.push({ id: 'money', label: 'Fees', ic: 'money', items: [
+            can('fees.view') && ['/fees/arrears', 'fees', 'Billing &amp; Arrears', 'fees'],
+            can('fees.structures') && ['/fees/structures', 'fee-structures', 'Fee Structures', 'structures'],
+            can('reports.view') && ['/reports', 'reports', 'Reports', 'reports'],
+        ] });
+        groups.push({ id: 'class', label: 'Classroom', ic: 'classroom', items: [
+            can('attendance.record') && ['/attendance', 'attendance', 'Attendance', 'attendance'],
+            can('progress.write', 'progress.release') && ['/progress-reports', 'progress-reports', 'Progress Reports', 'progress'],
+        ] });
+        groups.push({ id: 'admin', label: 'Administration', ic: 'settings', items: [
+            can('academic.manage') && ['/academic-setup', 'academic-setup', 'Academic Setup', 'academic'],
+            can('users.manage') && ['/users', 'users', 'Users', 'users'],
+            can('roles.manage') && ['/roles', 'roles', 'Roles &amp; Privileges', 'roles'],
+            can('audit.view') && ['/audit', 'audit', 'Audit Trail', 'audit'],
+        ] });
+    }
 %>
-<div class="layout">
-    <aside class="sidebar" id="sidebar">
-        <a class="brand" href="/dashboard">
-            <span class="mark"><img src="/static/brand/emblem.png" alt=""></span>
-            <span><span class="name">ROYAL NEST</span><span class="sub">Staff Portal</span></span>
-        </a>
-        <nav>
-            <%- link('/dashboard', 'dashboard', 'Dashboard', 'home') %>
-            <% if (signedIn && can('students.view', 'parents.manage', 'applications.view')) { %>
-                <div class="nav-label">School</div>
-                <% if (can('students.view')) { %><%- link('/students', 'students', 'Students', 'students') %><% } %>
-                <% if (can('parents.manage')) { %><%- link('/parents', 'parents', 'Parents', 'parents') %><% } %>
-                <% if (can('applications.view')) { %><%- link('/applications', 'applications', 'Applications', 'applications') %><% } %>
-            <% } %>
-            <% if (signedIn && can('fees.view', 'fees.structures', 'reports.view')) { %>
-                <div class="nav-label">Money</div>
-                <% if (can('fees.view')) { %><%- link('/fees/arrears', 'fees', 'Fees &amp; Billing', 'fees') %><% } %>
-                <% if (can('fees.structures')) { %><%- link('/fees/structures', 'fee-structures', 'Fee Structures', 'structures') %><% } %>
-                <% if (can('reports.view')) { %><%- link('/reports', 'reports', 'Reports', 'reports') %><% } %>
-            <% } %>
-            <% if (signedIn && can('attendance.record', 'progress.write', 'progress.release')) { %>
-                <div class="nav-label">Classroom</div>
-                <% if (can('attendance.record')) { %><%- link('/attendance', 'attendance', 'Attendance', 'attendance') %><% } %>
-                <% if (can('progress.write', 'progress.release')) { %><%- link('/progress-reports', 'progress-reports', 'Progress Reports', 'progress') %><% } %>
-            <% } %>
-            <% if (signedIn && can('academic.manage', 'users.manage', 'roles.manage', 'audit.view')) { %>
-                <div class="nav-label">Administration</div>
-                <% if (can('academic.manage')) { %><%- link('/academic-setup', 'academic-setup', 'Academic Setup', 'academic') %><% } %>
-                <% if (can('users.manage')) { %><%- link('/users', 'users', 'Users', 'users') %><% } %>
-                <% if (can('roles.manage')) { %><%- link('/roles', 'roles', 'Roles &amp; Privileges', 'roles') %><% } %>
-                <% if (can('audit.view')) { %><%- link('/audit', 'audit', 'Audit Trail', 'audit') %><% } %>
-            <% } %>
-        </nav>
-        <% if (signedIn) { %>
-        <div class="account">
-            <div class="who">
-                <span class="avatar"><%= initials(user.display_name) %></span>
-                <div style="min-width:0;"><div class="nm"><%= user.display_name %></div><div class="rl"><%= user.role_name || user.role %></div></div>
-            </div>
-            <div class="acts">
-                <a href="/account/password">Password</a>
-                <form action="/logout" method="POST"><button type="submit">Log Out</button></form>
-            </div>
+<aside class="sidebar" id="sidebar">
+    <a class="brand" href="/dashboard"><img src="/static/brand/emblem.png" alt=""><b>Royal <span>Nest</span></b></a>
+    <nav>
+        <%- link('/dashboard', 'dashboard', 'Dashboard', 'home') %>
+        <% groups.forEach((g) => { const items = g.items.filter(Boolean); if (!items.length) return; const open = items.some((i) => i[1] === nav); %>
+        <div class="group<%= open ? ' open' : '' %>" data-group="<%= g.id %>">
+            <button type="button" class="group-btn" aria-expanded="<%= open %>"><%- icon(g.ic) %><span><%= g.label %></span><%- icon('chevron', 'chev') %></button>
+            <div class="sub"><% items.forEach((i) => { %><%- link(...i) %><% }) %></div>
         </div>
+        <% }) %>
+    </nav>
+    <% if (signedIn) { %>
+    <div class="foot">
+        <form action="/logout" method="POST"><button type="submit" class="nav-link"><%- icon('logout') %><span>Log Out</span></button></form>
+    </div>
+    <% } %>
+</aside>
+<div class="sidebar-backdrop"></div>
+<div class="main">
+    <header class="topbar">
+        <button class="icon-btn burger" type="button" data-nav-toggle aria-label="Menu" aria-controls="sidebar"><%- icon('menu') %></button>
+        <a class="tb-brand" href="/dashboard"><img src="/static/brand/emblem.png" alt=""><b>Royal <span>Nest</span></b></a>
+        <div class="spacer"></div>
+        <% if (signedIn) { %>
+        <details class="user-menu">
+            <summary>
+                <span class="avatar"><%= initials(user.display_name) %></span>
+                <span class="u-meta"><span class="u-name" style="display:block;"><%= user.display_name %></span><span class="u-role"><%= user.role_name || user.role %></span></span>
+                <%- icon('chevron', 'chev') %>
+            </summary>
+            <div class="menu">
+                <a href="/account/password"><%- icon('key') %>Change Password</a>
+                <div class="sep"></div>
+                <form action="/logout" method="POST"><button type="submit"><%- icon('logout') %>Log Out</button></form>
+            </div>
+        </details>
         <% } %>
-    </aside>
-    <div class="sidebar-backdrop"></div>
-    <div class="main">
-        <header class="topbar">
-            <button class="menu" type="button" data-nav-toggle aria-label="Menu" aria-controls="sidebar"><%- icon('menu') %></button>
-            <a class="tb-brand" href="/dashboard"><img src="/static/brand/emblem.png" alt="">Royal Nest</a>
-        </header>
-        <div class="container">
+    </header>
+    <div class="container">

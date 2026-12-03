@@ -38,7 +38,7 @@
         </tbody>
     </table>
     <% if (accountBalance - balance > 0.004) { %>
-        <p class="muted" style="margin:10px 0 0;">Earlier invoices still owe <strong><%= money(accountBalance - balance) %></strong>. Payments always settle the oldest invoice first.</p>
+        <p class="muted" style="margin:10px 0 0;">Earlier invoices owe <strong><%= money(accountBalance - balance) %></strong></p>
     <% } %>
 </div>
 
@@ -96,7 +96,6 @@
 <% if (invoice.status !== 'Cancelled' && can('fees.void') && !payments.some(function(p){ return !p.voided_at; })) { %>
 <div class="card">
     <h3>Cancel this invoice</h3>
-    <p class="muted">For an invoice issued by mistake. It stays on record, marked cancelled, and stops counting.</p>
     <form method="POST" action="/fees/invoices/<%= invoice.id %>/cancel" class="actions" data-confirm="Cancel invoice <%= invoice.invoice_number %>?">
         <input type="text" name="reason" placeholder="Reason" required maxlength="200" style="flex:1; min-width:200px;">
         <button class="btn btn-danger" type="submit">Cancel invoice</button>

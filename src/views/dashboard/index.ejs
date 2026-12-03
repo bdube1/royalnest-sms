@@ -1,28 +1,26 @@
 <%- include('../partials/header', { title: 'Dashboard' }) %>
-<% const hour = new Date().getHours(); const greet = hour < 12 ? 'Good morning' : (hour < 17 ? 'Good afternoon' : 'Good evening'); %>
 <div class="page-head">
-    <div><h1><%= greet %>, <%= (user.display_name || '').split(' ')[0] %></h1><div class="sub"><%= user.role_name || '' %><% if (isStaffOrAdmin && stats.currentTerm) { %> · <%= stats.currentTerm %><% } %></div></div>
+    <div><h1>Dashboard</h1><% if (isStaffOrAdmin && stats.currentTerm) { %><div class="sub"><%= stats.currentTerm %></div><% } %></div>
     <div class="actions">
-        <% if (can('students.edit')) { %><a href="/students/new" class="btn btn-pink">+ Add Student</a><% } %>
+        <% if (can('students.edit')) { %><a href="/students/new" class="btn">+ Add Student</a><% } %>
         <% if (can('reports.view')) { %><a href="/reports/statements" class="btn btn-outline"><%- icon('statement') %> Fee Statement</a><% } %>
         <% if (can('attendance.record')) { %><a href="/attendance" class="btn btn-outline"><%- icon('attendance') %> Attendance</a><% } %>
     </div>
 </div>
+<% const kpi = (href, ic, tone, label, value, extra) => `<${href ? 'a href="' + href + '"' : 'div'} class="stat-box ${extra || ''}"><div class="label"><span class="kpi-ic ${tone}">${icon(ic)}</span>${label}</div><div class="amount">${value}</div></${href ? 'a' : 'div'}>`; %>
 
 <% if (isStaffOrAdmin) { %>
 <div class="stat-grid">
-    <a class="stat-box sky" href="<%= can('students.view') ? '/students' : '#' %>"><div class="label">Active Students</div><div class="amount"><%= stats.totalStudents %></div></a>
-    <a class="stat-box green" href="<%= can('parents.manage') ? '/parents' : '#' %>"><div class="label">Parents Enrolled</div><div class="amount"><%= stats.totalParents %></div></a>
-    <a class="stat-box orange" href="<%= can('applications.view') ? '/applications?status=New' : '#' %>"><div class="label">Applications Awaiting Review</div><div class="amount"><%= stats.pendingApplications %></div></a>
+    <%- kpi(can('students.view') && '/students', 'students', 'blue', 'Active Students', stats.totalStudents) %>
+    <%- kpi(can('parents.manage') && '/parents', 'parents', 'rose', 'Parents Enrolled', stats.totalParents) %>
+    <%- kpi(can('applications.view') && '/applications?status=New', 'applications', 'amber', 'New Applications', stats.pendingApplications) %>
+    <% if (can('fees.view', 'reports.view')) { %>
+    <%- kpi(null, 'check', 'green', 'Collected This Term', money(stats.feesCollectedThisTerm)) %>
+    <%- kpi(can('fees.view') && '/fees/arrears', 'alert', 'red', 'Outstanding Fees', money(stats.outstandingTotal), stats.outstandingTotal > 0 ? 'owing' : '') %>
+    <% } %>
 </div>
-<% if (can('fees.view', 'reports.view')) { %>
-<div class="stat-grid">
-    <div class="stat-box green"><div class="label">Fees Collected<% if (stats.currentTerm) { %> — <%= stats.currentTerm %><% } %></div><div class="amount" style="color:var(--ok);"><%= money(stats.feesCollectedThisTerm) %></div></div>
-    <a class="stat-box rose <%= stats.outstandingTotal > 0 ? 'owing' : '' %>" href="<%= can('fees.view') ? '/fees/arrears' : '#' %>"><div class="label">Total Outstanding Fees</div><div class="amount"><%= money(stats.outstandingTotal) %></div><div class="hint">See who owes</div></a>
-</div>
-<% } %>
 
-<div class="stat-grid" style="grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));">
+<div class="two-col">
 <div class="card" style="margin:0;">
     <h3>Students by Class</h3>
     <% if (stats.studentsByClass.length === 0) { %>
@@ -31,8 +29,8 @@
         <% stats.studentsByClass.forEach(function(c) { %>
             <div style="margin:10px 0;">
                 <div class="actions" style="justify-content:space-between; font-size:13.5px;"><strong><%= c.class || '(no class set)' %></strong><span class="muted"><%= c.c %></span></div>
-                <div style="height:9px; border-radius:99px; background:var(--blue-50); overflow:hidden; margin-top:5px;">
-                    <div style="height:100%; width:<%= Math.max(4, Math.round(100 * Number(c.c) / maxC)) %>%; border-radius:99px; background:linear-gradient(90deg, var(--blue-600), var(--rose-500));"></div>
+                <div style="height:9px; border-radius:99px; background:var(--bg-2); overflow:hidden; margin-top:5px;">
+                    <div style="height:100%; width:<%= Math.max(4, Math.round(100 * Number(c.c) / maxC)) %>%; border-radius:99px; background:linear-gradient(90deg, #5C86F0, var(--blue));"></div>
                 </div>
             </div>
         <% }); %>
@@ -63,13 +61,12 @@
 
 <% if (teacherStats) { %>
 <div class="stat-grid">
-    <div class="stat-box sky"><div class="label">Your Classes</div><div class="amount" style="font-size:18px;"><%= teacherStats.classes.join(', ') %></div></div>
-    <div class="stat-box green"><div class="label">Your Students</div><div class="amount"><%= teacherStats.myStudents %></div></div>
-    <div class="stat-box orange"><div class="label">Attendance Marked Today</div><div class="amount"><%= teacherStats.markedToday %></div></div>
+    <%- kpi(null, 'academic', 'blue', 'Your Classes', '<span style="font-size:18px;">' + teacherStats.classes.map((c) => String(c).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]))).join(', ') + '</span>') %>
+    <%- kpi(null, 'students', 'rose', 'Your Students', teacherStats.myStudents) %>
+    <%- kpi('/attendance', 'attendance', 'green', 'Attendance Marked Today', teacherStats.markedToday) %>
 </div>
-<div class="actions"><a href="/attendance" class="btn btn-pink">Take Attendance</a> <a href="/progress-reports" class="btn btn-outline">Progress Reports</a></div>
 <% } else if (user.limited_to_classes) { %>
-<div class="card muted">You don't have a class assigned yet — ask an administrator to set this on your account.</div>
+<div class="card muted">No class assigned.</div>
 <% } %>
 
 <%- include('../partials/footer') %>

@@ -140,9 +140,7 @@
                 </option>
             <% }); %>
         </select>
-        <p style="font-size:12px;color:var(--muted);">Hold Ctrl/Cmd to select more than one. Selected siblings stay selected even while you're filtering.</p>
         <% if (!student.id) { %>
-            <p style="font-size:12px;color:#9E1249;background:#FBEAEA;padding:8px 10px;border-radius:6px;">If you select a sibling here, this student will automatically share that sibling's parent record — any parent details you type into the fields above will be ignored. Only fill in the parent fields above if this student has no sibling already in the system.</p>
         <% } %>
     </div>
     <script>
@@ -177,7 +175,6 @@
         <% } %>
 
         <p style="margin-top:15px; font-weight:600;">Documents to Upload</p>
-        <p style="font-size:13px; color:var(--muted); margin-bottom:10px;">Please upload the following documents (PDF, JPG, or PNG format, max 5MB each):</p>
 
         <div style="margin-bottom:10px;">
             <label for="birth_certificate" style="display:block; font-size:13px; font-weight:600; margin-bottom:3px;">Child's Birth Certificate <span style="color:#c62828;">*</span></label>

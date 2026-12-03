@@ -3,8 +3,8 @@ const { logAction } = require('./audit');
 
 // Royal Nest brand colors - pink replaces the gold accent throughout,
 // matching the school's actual brand rather than a generic template color.
-const NAVY = '#1C3D5E';
-const PINK = '#C2185B';
+const NAVY = '#1B3A8C';
+const PINK = '#C8336F';
 const CREAM = '#FBF6EC';
 const LIGHT_BORDER = '#E3DCC9';
 const GREY = '#777777';
@@ -15,6 +15,34 @@ const WHITE = '#FFFFFF';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const MONTHS_FULL = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+
+const LOGO = require('path').join(__dirname, '../../public/brand/emblem.png');
+
+/**
+ * The letterhead used on statements and invoices: the nest logo, the
+ * school's name, then address, phone, email and website one per line.
+ * Everything sits above y = 136, where the divider is drawn.
+ */
+function drawLetterhead(doc, left) {
+    const y = 46;
+    try { doc.image(LOGO, left, y, { fit: [62, 62] }); } catch (e) { /* logo missing: text only */ }
+    const x = left + 72;
+    doc.font('Times-Bold').fontSize(17).fillColor(NAVY).text('ROYAL NEST', x, y + 2, { width: 240, lineBreak: false });
+    doc.font('Times-Bold').fontSize(10.5).fillColor(PINK).text('NURSERY & PRE-SCHOOL', x, y + 22, { width: 240, characterSpacing: 0.6, lineBreak: false });
+    doc.font('Times-Roman').fontSize(8.5).fillColor(GREY);
+    ['1 St Quintin Road, Eastlea, Harare, Zimbabwe', 'Tel: +263 77 343 7635', 'info@royalnest.co.zw', 'www.royalnest.co.zw']
+        .forEach((line, i) => doc.text(line, x, y + 40 + i * 11.5, { width: 240, lineBreak: false }));
+}
+
+/** One summary line: label on the left, amount on the right, on the same baseline. */
+function summaryRow(doc, x, width, label, value, { bold = false, size = 10, color = DARK_GREY } = {}) {
+    const yy = doc.y;
+    doc.font(bold ? 'Times-Bold' : 'Times-Roman').fontSize(size).fillColor(color);
+    doc.text(label, x, yy, { width: width - 110, lineBreak: false });
+    doc.text(value, x + width - 110, yy, { width: 110, align: 'right', lineBreak: false });
+    doc.y = yy + size + 6;
+}
 
 const fmt = (n) => `$${(Number(n) || 0).toFixed(2)}`;
 
@@ -111,15 +139,7 @@ async function generateStatementHandler(req, res) {
 
     // ---------- Header ----------
     const headerY = 48;
-    doc.font('Times-Bold').fontSize(18).fillColor(NAVY)
-        .text('ROYAL NEST', left, headerY, { width: 300 });
-    doc.font('Times-Bold').fontSize(18).fillColor(PINK)
-        .text('NURSERY & PRE-SCHOOL', left, headerY + 21, { width: 300 });
-
-    doc.font('Times-Roman').fontSize(9).fillColor(GREY)
-        .text('1 St Quintin Road, Eastlea, Harare, Zimbabwe', left, headerY + 48, { width: 310 });
-    doc.font('Times-Roman').fontSize(9).fillColor(GREY)
-        .text('Tel: +263 77 343 7635   \u00B7   info@royalnest.co.zw   \u00B7   www.royalnest.co.zw', left, headerY + 62, { width: 310 });
+    drawLetterhead(doc, left);
 
     // Right: statement title block
     const titleX = 340;
@@ -249,15 +269,12 @@ async function generateStatementHandler(req, res) {
     const summaryWidth = 300;
     const summaryX = pageWidth - right - summaryWidth;
 
-    doc.font('Times-Roman').fontSize(10).fillColor(DARK_GREY);
-    doc.text(`Opening Balance                  ${fmt(openingBalance)}`, summaryX, doc.y, { width: summaryWidth, align: 'right' });
-    doc.text(`Total Charges                    ${fmt(totalCharges)}`, summaryX, doc.y, { width: summaryWidth, align: 'right' });
-    doc.moveDown(0.35);
-    doc.text(`Total Payments Received         ${fmt(totalPayments)}`, summaryX, doc.y, { width: summaryWidth, align: 'right' });
-    doc.moveDown(0.35);
-    doc.font('Times-Bold').fontSize(11).fillColor(NAVY);
-    doc.text(`Closing Balance                 ${fmt(closingBalance)}`, summaryX, doc.y, { width: summaryWidth, align: 'right' });
-
+    summaryRow(doc, summaryX, summaryWidth, 'Opening Balance', fmt(openingBalance));
+    summaryRow(doc, summaryX, summaryWidth, 'Total Charges', fmt(totalCharges));
+    summaryRow(doc, summaryX, summaryWidth, 'Total Payments Received', fmt(totalPayments));
+    doc.moveTo(summaryX, doc.y).lineTo(summaryX + summaryWidth, doc.y).lineWidth(0.6).strokeColor(LIGHT_BORDER).stroke();
+    doc.y += 5;
+    summaryRow(doc, summaryX, summaryWidth, 'Closing Balance', fmt(closingBalance), { bold: true, size: 11, color: NAVY });
     doc.moveDown(1.3);
     doc.font('Times-Bold').fontSize(13).fillColor(closingBalance > 0 ? RED : GREEN);
     doc.text(closingBalance > 0 ? `BALANCE DUE: ${fmt(closingBalance)}` : (closingBalance < 0 ? `IN CREDIT: ${fmt(-closingBalance)}` : 'PAID IN FULL'), summaryX, doc.y, { width: summaryWidth, align: 'right' });
@@ -279,4 +296,4 @@ async function generateStatementHandler(req, res) {
     doc.end();
 }
 
-module.exports = { generateStatementHandler, NAVY, PINK, CREAM, LIGHT_BORDER, GREY, DARK_GREY, GREEN, RED, WHITE, fmt, fmtDate, fmtDateLong, fmtGenerated };
+module.exports = { generateStatementHandler, drawLetterhead, summaryRow, NAVY, PINK, CREAM, LIGHT_BORDER, GREY, DARK_GREY, GREEN, RED, WHITE, fmt, fmtDate, fmtDateLong, fmtGenerated };
