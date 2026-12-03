@@ -4,31 +4,66 @@
 <%- include('head') %>
 <title><%= pageTitle %> — Royal Nest</title>
 <link rel="stylesheet" href="/static/css/auth.css?v=<%= assetVersion %>">
+<% if (portal === 'parent') { %><script src="/static/js/auth-theme.js?v=<%= assetVersion %>"></script><% } %>
 </head>
-<body>
-<div class="auth <%= portal === 'parent' ? 'parent' : 'staff' %>">
+<body class="<%= portal === 'parent' ? 'parent-body' : 'staff-body' %>">
+<% if (portal === 'parent') { %>
+<div class="auth parent" id="auth">
     <aside class="hero" aria-hidden="true">
-        <div class="brand-row">
-            <img src="/static/brand/emblem.png" alt="">
-            <div class="wordmark">Royal <span>Nest</span></div>
+        <div class="glow g1"></div><div class="glow g2"></div>
+        <div class="brand">
+            <span class="logo-tile"><img src="/static/brand/emblem.png" alt=""></span>
+            <div><div class="b1">ROYAL NEST</div><div class="b2">Parent Portal</div></div>
         </div>
-        <div class="deco">
-            <div class="sq sq1"></div><div class="sq sq2"></div><div class="sq sq3"></div>
-            <div class="phone">
-                <svg viewBox="0 0 140 70" fill="none"><path d="M4 50 C 30 55, 40 15, 65 22 S 100 45, 136 12" stroke="#2457D6" stroke-width="3" stroke-linecap="round"/></svg>
-                <div class="ph-row"><span class="ph-avatar"></span><span class="ph-bar" style="flex:1;"></span></div>
-                <div class="ph-row"><span class="ph-dot"></span><span class="ph-bar thin" style="flex:1;"></span></div>
-                <span class="ph-bar thin" style="margin-left:32px;width:65%;"></span>
-                <span class="ph-bar thin" style="margin-left:32px;width:45%;"></span>
+        <div class="outline o1"></div><div class="outline o2"></div><div class="outline o3"></div>
+        <div class="mock">
+            <div class="m-card"><span class="m-ring"></span><span class="m-line"><i></i></span></div>
+            <div class="m-phone">
+                <div class="m-chart"><svg viewBox="0 0 200 70" fill="none"><path d="M6 46 C 40 30, 60 60, 96 46 S 150 22, 194 10" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg></div>
+                <div class="m-row"><span class="m-dot"></span><span class="m-bars"><i></i><i class="s"></i></span></div>
+                <div class="m-row plain"><span class="m-bars"><i></i><i class="s"></i></span></div>
+                <div class="m-row plain"><span class="m-bars"><i></i><i class="s"></i></span></div>
             </div>
         </div>
-        <div class="headline-card">
+        <div class="headline">
             <h1>Where little minds grow.</h1>
             <p>For a Royal Future!</p>
         </div>
         <div class="hero-foot">© <%= new Date().getFullYear() %> Royal Nest Nursery &amp; Pre-School</div>
     </aside>
     <main class="panel">
-        <div class="panel-top"><span class="portal-tag"><%= portal === 'parent' ? 'Parent Portal' : 'Staff Portal' %></span></div>
+        <div class="form-wrap">
+            <div class="mobile-logo"><span class="logo-tile"><img src="/static/brand/emblem.png" alt=""></span><div><div class="b1">ROYAL NEST</div><div class="b2">Parent Portal</div></div></div>
+<% } else { %>
+<div class="auth staff">
+    <aside class="hero" aria-hidden="true">
+        <svg class="waves" viewBox="0 0 700 860" preserveAspectRatio="xMidYMid slice">
+            <defs>
+                <linearGradient id="wg0" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3D7BF0"/><stop offset=".55" stop-color="#5B63E8"/><stop offset="1" stop-color="#C24FA4"/></linearGradient>
+                <linearGradient id="wg1" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#D65497" stop-opacity=".85"/><stop offset="1" stop-color="#4E7CF2" stop-opacity=".9"/></linearGradient>
+                <linearGradient id="wg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2E5FE0"/><stop offset="1" stop-color="#8B5BE6"/></linearGradient>
+                <linearGradient id="wg3" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#B455D8" stop-opacity=".8"/><stop offset=".6" stop-color="#4F8BF5" stop-opacity=".85"/><stop offset="1" stop-color="#3D7BF0"/></linearGradient>
+                <linearGradient id="cg1" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3FA0F5"/><stop offset="1" stop-color="#D65497"/></linearGradient>
+                <linearGradient id="cg2" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2450D8"/><stop offset="1" stop-color="#C45AC9"/></linearGradient>
+            </defs>
+            <rect width="700" height="860" fill="url(#wg0)"/>
+            <path d="M-20 120 C 140 40, 260 220, 420 150 S 640 20, 740 90 L 740 -20 L -20 -20 Z" fill="#6FA6FA" opacity=".55"/>
+            <path d="M-20 300 C 120 180, 220 120, 330 230 S 560 420, 740 260 L 740 520 C 600 600, 420 380, 260 470 S 40 560, -20 520 Z" fill="url(#wg2)" opacity=".9"/>
+            <path d="M-20 200 C 60 150, 150 260, 200 330 S 120 470, -20 500 Z" fill="url(#wg1)"/>
+            <path d="M-20 600 C 120 470, 300 560, 380 470 S 600 380, 740 470 L 740 700 C 560 640, 400 760, 220 690 S -20 720, -20 720 Z" fill="url(#wg3)"/>
+            <path d="M-20 700 C 140 610, 320 640, 470 700 S 680 760, 740 720 L 740 880 L -20 880 Z" fill="#F7F9FE"/>
+            <circle cx="300" cy="240" r="62" fill="url(#cg1)" opacity=".95"/>
+            <circle cx="250" cy="610" r="84" fill="url(#cg2)"/>
+            <circle cx="610" cy="660" r="34" fill="url(#cg1)" opacity=".9"/>
+        </svg>
+        <div class="logo-card"><img src="/static/brand/emblem.png" alt=""><div><div class="t1">ROYAL NEST</div><div class="t2">Nursery &amp; Pre-School</div></div></div>
+        <div class="copy">
+            <h1>Royal Nest</h1>
+            <p>Where little minds grow</p>
+        </div>
+        <div class="site">WWW.ROYALNEST.CO.ZW</div>
+    </aside>
+    <main class="panel">
         <div class="form-wrap">
             <div class="mobile-logo"><img src="/static/brand/emblem.png" alt=""><div class="wordmark">Royal <span>Nest</span></div></div>
+<% } %>

@@ -9,6 +9,12 @@
     if (backdrop) backdrop.addEventListener('click', function () { body.classList.remove('nav-open'); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') body.classList.remove('nav-open'); });
 
+    // ----- Sign-in greeting by the visitor's time of day -----
+    document.querySelectorAll('[data-greet]').forEach(function (el) {
+        var h = new Date().getHours();
+        el.textContent = h < 12 ? 'Good Morning' : (h < 17 ? 'Good Afternoon' : 'Good Evening');
+    });
+
     // ----- Collapsible menu groups: one open at a time -----
     var groups = document.querySelectorAll('.sidebar .group');
     groups.forEach(function (g) {
