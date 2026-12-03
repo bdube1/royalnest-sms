@@ -6,7 +6,8 @@ const cookieParser = require('cookie-parser');
 const helmet = require('helmet');
 const path = require('path');
 
-const { attachUser } = require('./middleware/auth');
+const { attachUser, can } = require('./middleware/auth');
+const ui = require('./services/ui');
 
 const authRoutes = require('./routes/auth');
 const studentRoutes = require('./routes/students');
@@ -18,6 +19,7 @@ const attendanceRoutes = require('./routes/attendance');
 const progressReportRoutes = require('./routes/progress-reports');
 const academicSetupRoutes = require('./routes/academic-setup');
 const userRoutes = require('./routes/users');
+const roleRoutes = require('./routes/roles');
 const parentRoutes = require('./routes/parents');
 const dashboardRoutes = require('./routes/dashboard');
 const reportRoutes = require('./routes/reports');
@@ -55,6 +57,13 @@ app.use(helmet({
     // third-party content.
     contentSecurityPolicy: false,
 }));
+// Styles, scripts, logo and icons. Fingerprinted by start time so a new
+// deploy is picked up straight away while browsers still cache between deploys.
+app.locals.assetVersion = Date.now().toString(36);
+Object.assign(app.locals, ui);
+app.use('/static', express.static(path.join(__dirname, '../public'), { maxAge: '30d', index: false }));
+app.get('/favicon.ico', (req, res) => res.sendFile(path.join(__dirname, '../public/favicon.ico'), { maxAge: '30d' }));
+
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 app.use(cookieParser());
@@ -66,6 +75,7 @@ app.use((req, res, next) => {
     // decide whether to show the Admin-only links.
     res.locals.user = req.user;
     res.locals.parent = req.parent;
+    res.locals.can = (...permissions) => can(req.user, ...permissions);
     // Same idea for sidebar highlighting - derived once from the URL
     // instead of every route remembering to pass it.
     if (req.path.startsWith('/fees/structures')) {
@@ -91,6 +101,7 @@ app.use('/attendance', attendanceRoutes);
 app.use('/progress-reports', progressReportRoutes);
 app.use('/academic-setup', academicSetupRoutes);
 app.use('/users', userRoutes);
+app.use('/roles', roleRoutes);
 app.use('/parents', parentRoutes);
 app.use('/dashboard', dashboardRoutes);
 app.use('/reports', reportRoutes);
@@ -114,6 +125,10 @@ app.get('/', (req, res) => {
 // handler lands here (via express-async-errors) instead of crashing
 // the process or hanging the request.
 app.use((err, req, res, next) => {
+    // A malformed id in the address (not a valid UUID) is a page that does not exist.
+    if (err && err.code === '22P02') {
+        return res.status(404).render('error', { message: 'That page could not be found.' });
+    }
     console.error(err);
     if (res.headersSent) {
         return next(err);

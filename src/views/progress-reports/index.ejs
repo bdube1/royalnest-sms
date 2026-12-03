@@ -2,11 +2,11 @@
 <h1>Progress Reports</h1>
 
 <% if (saved) { %>
-    <div style="background:#E9F5E9; color:#2e7d32; padding:12px 16px; border-radius:6px; margin-bottom:16px;">✓ Saved.</div>
+    <div class="flash">✓ Saved.</div>
 <% } %>
 
 <% if (allowedClasses.length === 0) { %>
-    <p style="color:#666;">You don't have a class assigned yet - ask an administrator to set this on your account.</p>
+    <p style="color:var(--muted);">You don't have a class assigned yet - ask an administrator to set this on your account.</p>
 <% } else { %>
 <form method="GET" action="/progress-reports" class="filters" style="margin-bottom:20px;">
     <select name="class" onchange="this.form.submit()">

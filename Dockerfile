@@ -21,4 +21,5 @@ USER node
 
 EXPOSE 3000
 
-CMD ["node", "src/server.js"]
+# Bring the database up to date (safe to re-run), then start.
+CMD ["sh", "-c", "node src/db/migrate.js && node src/server.js"]

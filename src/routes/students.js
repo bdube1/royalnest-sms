@@ -8,7 +8,7 @@ const { getStudentBalance } = require('../services/fees');
 const { generateStudentNumber } = require('../services/students');
 const { getClassOptions } = require('../services/fees');
 const { findOrCreateParent } = require('../services/parents');
-const { requireAuth, requireRole } = require('../middleware/auth');
+const { requireAuth, requirePermission } = require('../middleware/auth');
 
 const router = express.Router();
 const UPLOAD_DIR = process.env.UPLOAD_DIR || path.join(__dirname, '../../uploads');
@@ -69,7 +69,7 @@ async function saveUploadedDocuments(studentId, files, body) {
 }
 
 router.use(requireAuth);
-router.use(requireRole('admin', 'office_staff'));
+router.use(requirePermission('students.view'));
 
 const FIELD_OPTIONS_STATIC = {
     gender: ['Female', 'Male'],
@@ -115,12 +115,12 @@ router.get('/', async (req, res) => {
 });
 
 // ---------- New (manual add, rare - most students arrive via enrolment) ----------
-router.get('/new', async (req, res) => {
+router.get('/new', requirePermission('students.edit'), async (req, res) => {
     const allStudents = (await pool.query('SELECT id, full_name, class FROM students ORDER BY full_name')).rows;
     res.render('students/form', { student: {}, options: await getFieldOptions(), action: '/students', documents: [], notes: [], siblings: [], allStudents, sourceApplication: null, saved: false });
 });
 
-router.post('/', documentUploadFields, async (req, res) => {
+router.post('/', requirePermission('students.edit'), documentUploadFields, async (req, res) => {
     const b = req.body;
     const studentNumber = await generateStudentNumber();
 
@@ -298,7 +298,7 @@ router.get('/:id', async (req, res) => {
 });
 
 // ---------- Update ----------
-router.post('/:id', documentUploadFields, async (req, res) => {
+router.post('/:id', requirePermission('students.edit'), documentUploadFields, async (req, res) => {
     const studentId = req.params.id;
     const before = (await pool.query('SELECT * FROM students WHERE id = $1', [studentId])).rows[0];
     if (!before) {

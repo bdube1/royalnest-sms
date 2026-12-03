@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<%- include('head') %>
+<title><%= pageTitle %> — Royal Nest</title>
+<link rel="stylesheet" href="/static/css/auth.css?v=<%= assetVersion %>">
+</head>
+<body>
+<div class="auth <%= portal === 'parent' ? 'parent' : 'staff' %>">
+    <aside class="hero" aria-hidden="true">
+        <div class="logo-card">
+            <img src="/static/brand/emblem.png" alt="">
+            <div><div class="t1">ROYAL NEST</div><div class="t2">Nursery and Pre-School</div></div>
+        </div>
+        <span class="egg sky"></span><span class="egg green"></span><span class="egg orange"></span>
+        <div class="copy">
+            <span class="pill"><%= portal === 'parent' ? 'Parent Portal' : 'Staff Portal' %></span>
+            <h1>Where little minds grow.</h1>
+            <p class="tagline">For a Royal Future!</p>
+        </div>
+        <div class="foot">1 St Quintin Road, Eastlea, Harare &nbsp;·&nbsp; royalnest.co.zw</div>
+    </aside>
+    <main class="panel">
+        <div class="form-wrap">
+            <div class="mobile-logo"><img src="/static/brand/logo-full.png" alt="Royal Nest Nursery and Pre-School"></div>

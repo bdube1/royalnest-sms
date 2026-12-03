@@ -1,85 +1,74 @@
 <%- include('../partials/header', { title: 'Users' }) %>
-<h1>Users</h1>
+<div class="page-head">
+    <div><h1>Users</h1><div class="sub">Staff accounts and the role each one has.</div></div>
+    <% if (can('roles.manage')) { %><a href="/roles" class="btn btn-outline"><%- icon('roles') %> Roles &amp; Privileges</a><% } %>
+</div>
 
-<% if (saved && !tempPassword) { %>
-    <div style="background:#E9F5E9; color:#2e7d32; padding:12px 16px; border-radius:6px; margin-bottom:16px;">✓ Saved.</div>
-<% } %>
+<% if (saved && !tempPassword) { %><div class="flash">✓ Saved.</div><% } %>
 <% if (tempPassword) { %>
-    <div style="background:#FFF7E6; color:#6b5320; padding:12px 16px; border-radius:6px; margin-bottom:16px; border:1px dashed #e0b255;">
-        <strong>Temporary password:</strong> <code style="font-size:15px; background:white; padding:3px 8px; border-radius:4px;"><%= tempPassword %></code>
-        <p style="margin:8px 0 0; font-size:13px;">Pass this on securely to the staff member — it's shown once and can't be retrieved again. They can change it themselves afterward under Change Password.</p>
+    <div class="card soft" style="border:1px dashed #E0B255;">
+        <strong>Temporary password:</strong> <code style="font-size:16px; padding:4px 10px;"><%= tempPassword %></code>
+        <p class="muted" style="margin:8px 0 0; font-size:13px;">Pass this on securely to the staff member — it's shown once and can't be retrieved again. They can change it themselves afterward under Change Password.</p>
     </div>
 <% } %>
 
 <div class="card">
     <h3>Add a Staff Account</h3>
-    <form method="POST" action="/users" style="display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap;">
-        <div>
-            <label style="display:block; font-size:13px; font-weight:600; margin-bottom:4px;">Full Name</label>
-            <input type="text" name="display_name" required>
-        </div>
-        <div>
-            <label style="display:block; font-size:13px; font-weight:600; margin-bottom:4px;">Email</label>
-            <input type="email" name="email" required>
-        </div>
-        <div>
-            <label style="display:block; font-size:13px; font-weight:600; margin-bottom:4px;">Role</label>
+    <form method="POST" action="/users" class="form-grid" style="box-shadow:none; border:0; padding:0; margin:0; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); align-items:end;">
+        <div><label>Full Name</label><input type="text" name="display_name" required></div>
+        <div><label>Email</label><input type="email" name="email" required></div>
+        <div><label>Role</label>
             <select name="role" required>
-                <option value="office_staff">Office Staff</option>
-                <option value="teacher">Teacher</option>
-                <option value="admin">Administrator</option>
+                <% roles.forEach(function(r) { %><option value="<%= r.key %>" <%= r.key === 'office_staff' ? 'selected' : '' %>><%= r.name %></option><% }); %>
             </select>
         </div>
-        <button type="submit" class="btn btn-pink">Create Account</button>
+        <div><button type="submit" class="btn btn-pink" style="width:100%;">Create Account</button></div>
     </form>
 </div>
 
+<div class="table-wrap">
 <table>
-    <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Assigned Class</th><th>Status</th><th>Actions</th></tr></thead>
+    <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Classes</th><th>Status</th><th>Actions</th></tr></thead>
     <tbody>
         <% users.forEach(function(u) { %>
             <tr>
-                <td><%= u.display_name %></td>
+                <td><strong><%= u.display_name %></strong></td>
                 <td><%= u.email %></td>
-                <td><%= u.role %></td>
+                <td><span class="chip"><%= u.role_name %></span></td>
                 <td>
-                    <% if (u.role === 'teacher') { %>
-                        <form method="POST" action="/users/<%= u.id %>/classes" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                    <% if (u.limited_to_classes) { %>
+                        <form method="POST" action="/users/<%= u.id %>/classes" class="actions">
                             <% classOptions.forEach(function(c) { %>
-                                <label style="display:inline-flex; align-items:center; gap:3px; font-size:12px;">
-                                    <input type="checkbox" name="classes" value="<%= c %>" <%= u.classes.indexOf(c) !== -1 ? 'checked' : '' %>>
-                                    <%= c %>
+                                <label style="display:inline-flex; align-items:center; gap:4px; font-size:13px; font-weight:500;">
+                                    <input type="checkbox" name="classes" value="<%= c %>" <%= u.classes.indexOf(c) !== -1 ? 'checked' : '' %>> <%= c %>
                                 </label>
                             <% }); %>
-                            <button type="submit" class="btn btn-outline" style="padding:2px 8px; font-size:11px;">Save</button>
+                            <button type="submit" class="btn btn-outline btn-sm">Save</button>
                         </form>
-                    <% } else { %>—<% } %>
+                    <% } else { %><span class="muted">All</span><% } %>
                 </td>
                 <td>
-                    <% if (u.locked_at) { %>
-                        <span class="badge badge-unpaid">Locked</span>
-                    <% } else if (!u.is_active) { %>
-                        <span class="badge badge-withdrawn">Deactivated</span>
-                    <% } else { %>
-                        <span class="badge badge-active">Active</span>
-                    <% } %>
+                    <% if (u.locked_at) { %><span class="badge badge-unpaid">Locked</span>
+                    <% } else if (!u.is_active) { %><span class="badge badge-cancelled">Deactivated</span>
+                    <% } else { %><span class="badge badge-active">Active</span><% } %>
                 </td>
                 <td>
-                    <a href="/users/<%= u.id %>/edit" class="btn btn-outline" style="padding:4px 10px; font-size:12px;">Edit</a>
-                    <% if (u.locked_at) { %>
-                        <form method="POST" action="/users/<%= u.id %>/unlock" style="display:inline;">
-                            <button type="submit" class="btn btn-outline" style="padding:4px 10px; font-size:12px;">Unlock</button>
+                    <div class="actions">
+                        <a href="/users/<%= u.id %>/edit" class="btn btn-outline btn-sm">Edit</a>
+                        <% if (u.locked_at) { %>
+                            <form method="POST" action="/users/<%= u.id %>/unlock"><button type="submit" class="btn btn-outline btn-sm">Unlock</button></form>
+                        <% } %>
+                        <form method="POST" action="/users/<%= u.id %>/reset-password" data-confirm="Reset this user's password? They will need the new temporary password to log in.">
+                            <button type="submit" class="btn btn-outline btn-sm">Reset Password</button>
                         </form>
-                    <% } %>
-                    <form method="POST" action="/users/<%= u.id %>/reset-password" style="display:inline;" onsubmit="return confirm('Reset this user\'s password? They will need the new temporary password to log in.');">
-                        <button type="submit" class="btn btn-outline" style="padding:4px 10px; font-size:12px;">Reset Password</button>
-                    </form>
-                    <form method="POST" action="/users/<%= u.id %>/toggle-active" style="display:inline;">
-                        <button type="submit" class="btn btn-outline" style="padding:4px 10px; font-size:12px;"><%= u.is_active ? 'Deactivate' : 'Reactivate' %></button>
-                    </form>
+                        <form method="POST" action="/users/<%= u.id %>/toggle-active" <% if (u.is_active) { %>data-confirm="Deactivate <%= u.display_name %>? They will be signed out and cannot log in."<% } %>>
+                            <button type="submit" class="btn btn-outline btn-sm"><%= u.is_active ? 'Deactivate' : 'Reactivate' %></button>
+                        </form>
+                    </div>
                 </td>
             </tr>
         <% }); %>
     </tbody>
 </table>
+</div>
 <%- include('../partials/footer') %>

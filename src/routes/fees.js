@@ -1,9 +1,9 @@
 const express = require('express');
 const pool = require('../db/pool');
 const { logAction, diff } = require('../services/audit');
-const { requireAuth, requireRole } = require('../middleware/auth');
+const { requireAuth, requirePermission } = require('../middleware/auth');
 const {
-    getInvoiceBalance, refreshInvoiceStatus, getStudentBalance,
+    getInvoiceBalance, refreshInvoiceStatus, refreshStudentInvoiceStatuses, getStudentBalance,
     generateInvoiceNumber, generateReceiptNumber,
     termIsBefore, getClassOptions, getTermOptionsFromDb,
 } = require('../services/fees');
@@ -11,12 +11,12 @@ const {
 const router = express.Router();
 
 router.use(requireAuth);
-router.use(requireRole('admin', 'office_staff'));
+router.use(requirePermission('fees.view', 'fees.structures'));
 
 const PAYMENT_METHODS = ['Cash', 'EcoCash / Mobile Money', 'Bank Transfer', 'Card'];
 
 // ================= Fee Structures (Admin only) =================
-router.get('/structures', requireRole('admin'), async (req, res) => {
+router.get('/structures', requirePermission('fees.structures'), async (req, res) => {
     const structures = (await pool.query(
         'SELECT * FROM fee_structures ORDER BY term DESC, class, item_name'
     )).rows;
@@ -35,7 +35,7 @@ router.get('/structures', requireRole('admin'), async (req, res) => {
     });
 });
 
-router.post('/structures', requireRole('admin'), async (req, res) => {
+router.post('/structures', requirePermission('fees.structures'), async (req, res) => {
     const { class: className, term, item_name, amount, due_date } = req.body;
     if (!className || !term || !item_name || !amount) {
         return res.status(400).render('error', { message: 'Class, term, item, and amount are required to add a fee structure item.' });
@@ -48,7 +48,7 @@ router.post('/structures', requireRole('admin'), async (req, res) => {
     res.redirect('/fees/structures?saved=1');
 });
 
-router.post('/structures/:id/edit', requireRole('admin'), async (req, res) => {
+router.post('/structures/:id/edit', requirePermission('fees.structures'), async (req, res) => {
     const before = (await pool.query('SELECT * FROM fee_structures WHERE id = $1', [req.params.id])).rows[0];
     if (!before) {
         return res.status(404).render('error', { message: 'Fee structure item not found.' });
@@ -73,7 +73,7 @@ router.post('/structures/:id/edit', requireRole('admin'), async (req, res) => {
     res.redirect('/fees/structures?saved=1');
 });
 
-router.post('/structures/:id/delete', requireRole('admin'), async (req, res) => {
+router.post('/structures/:id/delete', requirePermission('fees.structures'), async (req, res) => {
     const structure = (await pool.query('SELECT * FROM fee_structures WHERE id = $1', [req.params.id])).rows[0];
     if (structure) {
         await pool.query('DELETE FROM fee_structures WHERE id = $1', [req.params.id]);
@@ -97,7 +97,7 @@ router.post('/structures/:id/delete', requireRole('admin'), async (req, res) => 
  *      is run again, everyone's invoice gets topped up with just the
  *      new item, without duplicating what's already there.
  */
-router.post('/structures/generate', requireRole('admin'), async (req, res) => {
+router.post('/structures/generate', requirePermission('fees.structures'), async (req, res) => {
     const { class: className, term } = req.body;
     if (!className || !term) {
         return res.status(400).render('error', { message: 'Class and term are required.' });
@@ -152,25 +152,10 @@ router.post('/structures/generate', requireRole('admin'), async (req, res) => {
 
         // Carry forward any unpaid balance from an earlier term - only
         // when the invoice is brand new, so it's never added twice.
-        if (isNewInvoice) {
-            const priorInvoices = (await pool.query(
-                "SELECT * FROM invoices WHERE student_id = $1 AND status != 'Cancelled' AND id != $2",
-                [student.id, invoice.id]
-            )).rows.filter(inv => termIsBefore(inv.term, term));
-
-            let broughtForward = 0;
-            for (const priorInvoice of priorInvoices) {
-                const { balance } = await getInvoiceBalance(priorInvoice.id);
-                if (balance > 0) broughtForward += balance;
-            }
-            if (broughtForward > 0) {
-                await pool.query(
-                    'INSERT INTO invoice_line_items (invoice_id, description, amount) VALUES ($1,$2,$3)',
-                    [invoice.id, 'Balance brought forward from previous term', Math.round(broughtForward * 100) / 100]
-                );
-                addedAnyItem = true;
-            }
-        }
+        // An unpaid balance from an earlier term is NOT copied onto this
+        // invoice: it is still owed on the earlier invoice, and copying it
+        // would count it twice. Statements and the invoice page show the
+        // whole account balance instead.
 
         if (addedAnyItem) {
             await refreshInvoiceStatus(invoice.id);
@@ -186,29 +171,23 @@ router.post('/structures/generate', requireRole('admin'), async (req, res) => {
 });
 
 // ================= Arrears (everyone with fees access) =================
-router.get('/arrears', async (req, res) => {
+router.get('/arrears', requirePermission('fees.view'), async (req, res) => {
     const result = await pool.query(`
         SELECT s.id, s.student_number, s.full_name, s.class, s.parent_full_name, s.parent_phone,
-            COALESCE(SUM(ili.amount), 0) - COALESCE(pay.total_paid, 0) AS balance,
-            BOOL_OR(i.due_date IS NOT NULL AND i.due_date < CURRENT_DATE AND i.status != 'Paid') AS is_overdue
+            c.total - COALESCE(p.total, 0) AS balance,
+            EXISTS (SELECT 1 FROM invoices i WHERE i.student_id = s.id AND i.status IN ('Unpaid', 'Partially Paid')
+                    AND i.due_date IS NOT NULL AND i.due_date < CURRENT_DATE) AS is_overdue
         FROM students s
-        JOIN invoices i ON i.student_id = s.id AND i.status != 'Cancelled'
-        JOIN invoice_line_items ili ON ili.invoice_id = i.id
-        LEFT JOIN (
-            SELECT inv.student_id, SUM(p.amount) AS total_paid
-            FROM payments p JOIN invoices inv ON inv.id = p.invoice_id
-            WHERE inv.status != 'Cancelled'
-            GROUP BY inv.student_id
-        ) pay ON pay.student_id = s.id
-        GROUP BY s.id, s.student_number, s.full_name, s.class, s.parent_full_name, s.parent_phone, pay.total_paid
-        HAVING COALESCE(SUM(ili.amount), 0) - COALESCE(pay.total_paid, 0) > 0
+        JOIN (SELECT student_id, SUM(amount) AS total FROM ledger_charges GROUP BY student_id) c ON c.student_id = s.id
+        LEFT JOIN (SELECT student_id, SUM(amount) AS total FROM ledger_payments GROUP BY student_id) p ON p.student_id = s.id
+        WHERE c.total - COALESCE(p.total, 0) > 0
         ORDER BY is_overdue DESC, balance DESC
     `);
     res.render('fees/arrears', { arrears: result.rows });
 });
 
 // ================= Invoices, scoped under a student =================
-router.get('/students/:studentId/invoices/new', async (req, res) => {
+router.get('/students/:studentId/invoices/new', requirePermission('fees.invoice'), async (req, res) => {
     const student = (await pool.query('SELECT * FROM students WHERE id = $1', [req.params.studentId])).rows[0];
     if (!student) {
         return res.status(404).render('error', { message: 'Student not found.' });
@@ -216,7 +195,7 @@ router.get('/students/:studentId/invoices/new', async (req, res) => {
     res.render('fees/invoice_new', { student, terms: await getTermOptionsFromDb() });
 });
 
-router.get('/structures/for', async (req, res) => {
+router.get('/structures/for', requirePermission('fees.invoice', 'fees.structures'), async (req, res) => {
     // Small helper endpoint the "New Invoice" form calls to pull in
     // matching line items once a class + term is picked, without a
     // full page reload.
@@ -228,7 +207,7 @@ router.get('/structures/for', async (req, res) => {
     res.json(rows);
 });
 
-router.post('/students/:studentId/invoices', async (req, res) => {
+router.post('/students/:studentId/invoices', requirePermission('fees.invoice'), async (req, res) => {
     const student = (await pool.query('SELECT * FROM students WHERE id = $1', [req.params.studentId])).rows[0];
     if (!student) {
         return res.status(404).render('error', { message: 'Student not found.' });
@@ -265,23 +244,24 @@ router.post('/students/:studentId/invoices', async (req, res) => {
     res.redirect(`/fees/invoices/${invoiceId}`);
 });
 
-router.get('/invoices/:id', async (req, res) => {
+router.get('/invoices/:id', requirePermission('fees.view'), async (req, res) => {
     const invoice = (await pool.query('SELECT * FROM invoices WHERE id = $1', [req.params.id])).rows[0];
     if (!invoice) {
         return res.status(404).render('error', { message: 'Invoice not found.' });
     }
     const student = (await pool.query('SELECT * FROM students WHERE id = $1', [invoice.student_id])).rows[0];
-    const lineItems = (await pool.query('SELECT * FROM invoice_line_items WHERE invoice_id = $1', [invoice.id])).rows;
+    const lineItems = (await pool.query('SELECT * FROM invoice_line_items WHERE invoice_id = $1 AND NOT is_carry_forward', [invoice.id])).rows;
     const payments = (await pool.query('SELECT * FROM payments WHERE invoice_id = $1 ORDER BY paid_at DESC, created_at DESC', [invoice.id])).rows;
     const { total, paid, balance } = await getInvoiceBalance(invoice.id);
+    const accountBalance = await getStudentBalance(invoice.student_id);
 
     res.render('fees/invoice_show', {
-        invoice, student, lineItems, payments, total, paid, balance,
+        invoice, student, lineItems, payments, total, paid, balance, accountBalance,
         paymentMethods: PAYMENT_METHODS, saved: req.query.saved === '1',
     });
 });
 
-router.post('/invoices/:id/payments', async (req, res) => {
+router.post('/invoices/:id/payments', requirePermission('fees.payment'), async (req, res) => {
     const invoice = (await pool.query('SELECT * FROM invoices WHERE id = $1', [req.params.id])).rows[0];
     if (!invoice) {
         return res.status(404).render('error', { message: 'Invoice not found.' });
@@ -295,13 +275,30 @@ router.post('/invoices/:id/payments', async (req, res) => {
         return res.status(400).render('error', { message: 'Invalid payment method.' });
     }
 
-    const receiptNumber = await generateReceiptNumber();
-    const paymentResult = await pool.query(
-        `INSERT INTO payments (invoice_id, receipt_number, amount, method, paid_at, recorded_by_id, recorded_by_name, notes)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id`,
-        [invoice.id, receiptNumber, parsedAmount, method, paid_at || new Date().toISOString().slice(0, 10),
-         req.user.id, req.user.display_name, notes || null]
-    );
+    if (invoice.status === 'Cancelled') {
+        return res.status(400).render('error', { message: 'This invoice is cancelled. Record the payment on an open invoice.' });
+    }
+    if (!/^\d+(\.\d{1,2})?$/.test(String(amount).trim())) {
+        return res.status(400).render('error', { message: 'Enter the amount in dollars and cents, e.g. 150.00.' });
+    }
+
+    // Two people recording at the same moment could pick the same next
+    // receipt number; the database refuses the second, so try the next one.
+    let receiptNumber, paymentResult;
+    for (let attempt = 0; attempt < 5; attempt++) {
+        receiptNumber = await generateReceiptNumber();
+        try {
+            paymentResult = await pool.query(
+                `INSERT INTO payments (invoice_id, receipt_number, amount, method, paid_at, recorded_by_id, recorded_by_name, notes)
+                 VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id`,
+                [invoice.id, receiptNumber, Math.round(parsedAmount * 100) / 100, method, paid_at || new Date().toISOString().slice(0, 10),
+                 req.user.id, req.user.display_name, notes || null]
+            );
+            break;
+        } catch (err) {
+            if (err.code !== '23505' || attempt === 4) throw err;
+        }
+    }
 
     const newStatus = await refreshInvoiceStatus(invoice.id);
 
@@ -319,11 +316,62 @@ router.post('/invoices/:id/payments', async (req, res) => {
 // logic, and lets the Parent Portal import the exact same rendering
 // code after its own ownership check, so the two can never quietly
 // drift apart into two different-looking documents over time.
+// ---------- Corrections ----------
+// A payment recorded by mistake is voided, not deleted: it stays on the
+// invoice, marked, with who voided it and why, and stops counting.
+router.post('/payments/:id/void', requirePermission('fees.void'), async (req, res) => {
+    const payment = (await pool.query('SELECT * FROM payments WHERE id = $1', [req.params.id])).rows[0];
+    if (!payment) {
+        return res.status(404).render('error', { message: 'Payment not found.' });
+    }
+    const reason = String(req.body.reason || '').trim();
+    if (!reason) {
+        return res.status(400).render('error', { message: 'Give a reason for voiding this payment.' });
+    }
+    if (!payment.voided_at) {
+        await pool.query(
+            'UPDATE payments SET voided_at = now(), voided_by_name = $1, void_reason = $2 WHERE id = $3',
+            [req.user.display_name, reason, payment.id]
+        );
+        await refreshInvoiceStatus(payment.invoice_id);
+        await logAction(req, 'status_change', 'payment', payment.id, `${payment.receipt_number} - $${parseFloat(payment.amount).toFixed(2)}`, {
+            voided: { before: 'no', after: `yes (${reason})` },
+        });
+    }
+    res.redirect(`/fees/invoices/${payment.invoice_id}?saved=1`);
+});
+
+// An invoice issued by mistake is cancelled (only while no payment counts against it).
+router.post('/invoices/:id/cancel', requirePermission('fees.void'), async (req, res) => {
+    const invoice = (await pool.query('SELECT * FROM invoices WHERE id = $1', [req.params.id])).rows[0];
+    if (!invoice) {
+        return res.status(404).render('error', { message: 'Invoice not found.' });
+    }
+    const reason = String(req.body.reason || '').trim();
+    if (!reason) {
+        return res.status(400).render('error', { message: 'Give a reason for cancelling this invoice.' });
+    }
+    const livePayments = (await pool.query(
+        'SELECT COUNT(*)::int AS c FROM payments WHERE invoice_id = $1 AND voided_at IS NULL', [invoice.id]
+    )).rows[0].c;
+    if (livePayments > 0) {
+        return res.status(400).render('error', { message: 'This invoice has payments recorded against it. Void those payments first, then cancel the invoice.' });
+    }
+    if (invoice.status !== 'Cancelled') {
+        await pool.query("UPDATE invoices SET status = 'Cancelled', cancelled_reason = $1, updated_at = now() WHERE id = $2", [reason, invoice.id]);
+        await refreshStudentInvoiceStatuses(invoice.student_id);
+        await logAction(req, 'status_change', 'invoice', invoice.id, invoice.invoice_number, {
+            status: { before: invoice.status, after: `Cancelled (${reason})` },
+        });
+    }
+    res.redirect(`/fees/invoices/${invoice.id}?saved=1`);
+});
+
 const { generateStatementHandler } = require('../services/statementPdf');
 const { generateReceiptHandler } = require('../services/receiptPdf');
 
-router.get('/students/:studentId/statement', generateStatementHandler);
-router.get('/payments/:id/receipt', generateReceiptHandler);
+router.get('/students/:studentId/statement', requirePermission('fees.view', 'reports.view'), generateStatementHandler);
+router.get('/payments/:id/receipt', requirePermission('fees.view'), generateReceiptHandler);
 
 module.exports = router;
 module.exports.generateStatementHandler = generateStatementHandler;

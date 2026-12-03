@@ -1,0 +1,79 @@
+<%- include('../partials/header', { title: 'Fee Statement' }) %>
+<div class="page-head">
+    <div><h1>Fee Statement</h1><div class="sub">Invoices are debits, payments are credits; the balance runs down the right.</div></div>
+    <a href="/reports" class="btn btn-outline">All Reports</a>
+</div>
+
+<form method="GET" action="/reports/statements" class="filters">
+    <input type="search" name="q" value="<%= student ? '' : q %>" placeholder="Child's name, student number or parent's name" <%= student ? '' : 'autofocus' %>>
+    <% if (student) { %><input type="hidden" name="student" value="<%= student.id %>"><% } %>
+    <label class="muted" style="font-weight:600;">From <input type="date" name="from" value="<%= from %>"></label>
+    <label class="muted" style="font-weight:600;">To <input type="date" name="to" value="<%= to %>"></label>
+    <button type="submit" class="btn"><%- icon('search') %> <%= student ? 'Update' : 'Find' %></button>
+    <% if (student) { %><a class="btn btn-outline" href="/reports/statements">Another child</a><% } %>
+</form>
+
+<% if (!student && q) { %>
+    <% if (!results.length) { %>
+        <div class="card muted">No child matches “<%= q %>”.</div>
+    <% } else { %>
+        <div class="search-results">
+            <% results.forEach(function(r) { %>
+                <a href="/reports/statements?<%= new URLSearchParams({ student: r.id, from: from, to: to }).toString() %>">
+                    <span><strong><%= r.full_name %></strong> <span class="muted">· <%= r.student_number || '—' %></span></span>
+                    <span class="muted"><%= r.class || '' %> <% if (r.status !== 'Active') { %><span class="badge badge-cancelled"><%= r.status %></span><% } %></span>
+                </a>
+            <% }); %>
+        </div>
+    <% } %>
+<% } %>
+
+<% if (student && ledger) { %>
+    <% const qs = (fmt) => new URLSearchParams({ student: student.id, from: from, to: to, format: fmt }).toString(); %>
+    <div class="card soft">
+        <div class="actions" style="justify-content:space-between;">
+            <div>
+                <h2 style="margin:0;"><%= student.full_name %></h2>
+                <div class="muted"><%= student.student_number || '—' %> · <%= student.class || '—' %> · <%= student.parent_full_name || '' %></div>
+                <div class="muted" style="margin-top:4px;">Period: <%= from ? day(from) : 'from the first entry' %> – <%= to ? day(to) : 'today' %></div>
+            </div>
+            <div class="actions">
+                <a class="btn btn-pink" href="/reports/statements?<%= qs('pdf') %>" target="_blank"><%- icon('download') %> PDF</a>
+                <a class="btn btn-outline" href="/reports/statements?<%= qs('xlsx') %>">Excel</a>
+                <a class="btn btn-outline" href="/reports/statements?<%= qs('csv') %>">CSV</a>
+                <% if (can('students.view')) { %><a class="btn btn-outline" href="/students/<%= student.id %>">Student</a><% } %>
+            </div>
+        </div>
+    </div>
+
+    <div class="balance-summary">
+        <div class="balance-box"><div class="label">Opening balance</div><div class="amount"><%= money(ledger.opening) %></div></div>
+        <div class="balance-box"><div class="label">Charged (debits)</div><div class="amount"><%= money(ledger.totalDebits) %></div></div>
+        <div class="balance-box credit"><div class="label">Paid (credits)</div><div class="amount"><%= money(ledger.totalCredits) %></div></div>
+        <div class="balance-box <%= ledger.closing > 0 ? 'owing' : 'credit' %>"><div class="label"><%= ledger.closing < 0 ? 'In credit' : 'Closing balance' %></div><div class="amount"><%= money(Math.abs(ledger.closing)) %></div></div>
+    </div>
+
+    <div class="table-wrap">
+    <table class="ledger">
+        <thead><tr><th>Date</th><th>Reference</th><th>Description</th><th class="num">Debit</th><th class="num">Credit</th><th class="num">Balance</th></tr></thead>
+        <tbody>
+            <tr class="opening"><td><%= from ? day(from) : '' %></td><td>—</td><td>Opening balance</td><td></td><td></td><td class="num"><%= money(ledger.opening) %></td></tr>
+            <% if (!ledger.rows.length) { %>
+                <tr class="muted"><td colspan="6">No invoices or payments in this period.</td></tr>
+            <% } %>
+            <% ledger.rows.forEach(function(r) { %>
+                <tr>
+                    <td><%= day(r.date) %></td>
+                    <td><% if (r.kind === 'invoice' && can('fees.view')) { %><a href="/fees/invoices/<%= r.id %>"><%= r.reference %></a><% } else if (r.kind === 'payment' && can('fees.view')) { %><a href="/fees/payments/<%= r.id %>/receipt" target="_blank"><%= r.reference %></a><% } else { %><%= r.reference %><% } %></td>
+                    <td style="white-space:normal; min-width:220px;"><%= r.description %></td>
+                    <td class="num debit"><%= r.debit ? money(r.debit) : '' %></td>
+                    <td class="num credit"><%= r.credit ? money(r.credit) : '' %></td>
+                    <td class="num"><strong><%= money(r.balance) %></strong></td>
+                </tr>
+            <% }); %>
+            <tr class="closing"><td><%= to ? day(to) : '' %></td><td>—</td><td>Closing balance</td><td class="num"><%= money(ledger.totalDebits) %></td><td class="num"><%= money(ledger.totalCredits) %></td><td class="num"><%= money(ledger.closing) %></td></tr>
+        </tbody>
+    </table>
+    </div>
+<% } %>
+<%- include('../partials/footer') %>

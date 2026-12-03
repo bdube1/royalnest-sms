@@ -1,90 +1,63 @@
 <%- include('../partials/header', { title: 'Reports' }) %>
-<h1>Reports</h1>
-<p style="color:#666; font-size:14px;">Preview a report on screen, or export it directly as CSV, Excel, or PDF using the links next to each filter form.</p>
+<div class="page-head"><div><h1>Reports</h1><div class="sub">Preview a report on screen, or export it as CSV, Excel, or PDF.</div></div></div>
 
-<div class="card">
+<a href="/reports/statements" class="card soft" style="display:flex; align-items:center; gap:16px; text-decoration:none; color:inherit; border-left:5px solid var(--rose-500);">
+    <span style="width:46px; height:46px; border-radius:14px; display:grid; place-items:center; background:var(--rose-100); color:var(--rose-600); flex-shrink:0;"><%- icon('statement') %></span>
+    <span style="flex:1;"><strong style="font-size:16px; color:var(--blue-900);">Fee Statement</strong><br><span class="muted">One child's invoices and payments for any period, with a running balance. Search by name or student number.</span></span>
+    <span class="btn btn-pink">Open</span>
+</a>
+
+<div class="stat-grid" style="grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));">
+<div class="card" style="margin:0;">
     <h3>Students</h3>
-    <form method="GET" action="/reports/students" style="display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap;">
-        <div>
-            <label style="display:block; font-size:13px; font-weight:600;">Status</label>
-            <select name="status">
-                <option value="">All</option>
-                <option value="Active">Active</option>
-                <option value="Withdrawn">Withdrawn</option>
-                <option value="Graduated">Graduated</option>
-            </select>
+    <form method="GET" action="/reports/students">
+        <div class="field"><label>Status</label>
+            <select name="status"><option value="">All</option><option value="Active">Active</option><option value="Withdrawn">Withdrawn</option><option value="Graduated">Graduated</option></select>
         </div>
-        <div>
-            <label style="display:block; font-size:13px; font-weight:600;">Registered From</label>
-            <input type="date" name="date_from">
-        </div>
-        <div>
-            <label style="display:block; font-size:13px; font-weight:600;">Registered To</label>
-            <input type="date" name="date_to">
+        <div class="form-grid" style="box-shadow:none;border:0;padding:0;margin:0 0 14px;">
+            <div><label>Registered From</label><input type="date" name="date_from"></div>
+            <div><label>Registered To</label><input type="date" name="date_to"></div>
         </div>
         <button type="submit" class="btn btn-pink">Preview</button>
     </form>
 </div>
 
-<div class="card">
+<div class="card" style="margin:0;">
     <h3>Applications</h3>
-    <form method="GET" action="/reports/applications" style="display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap;">
-        <div>
-            <label style="display:block; font-size:13px; font-weight:600;">Status</label>
-            <select name="status">
-                <option value="">All</option>
-                <option value="New">New</option>
-                <option value="Reviewed">Reviewed</option>
-                <option value="Accepted">Accepted</option>
-                <option value="Waitlisted">Waitlisted</option>
-            </select>
+    <form method="GET" action="/reports/applications">
+        <div class="field"><label>Status</label>
+            <select name="status"><option value="">All</option><option value="New">New</option><option value="Reviewed">Reviewed</option><option value="Accepted">Accepted</option><option value="Waitlisted">Waitlisted</option></select>
         </div>
-        <div>
-            <label style="display:block; font-size:13px; font-weight:600;">Received From</label>
-            <input type="date" name="date_from">
-        </div>
-        <div>
-            <label style="display:block; font-size:13px; font-weight:600;">Received To</label>
-            <input type="date" name="date_to">
+        <div class="form-grid" style="box-shadow:none;border:0;padding:0;margin:0 0 14px;">
+            <div><label>Received From</label><input type="date" name="date_from"></div>
+            <div><label>Received To</label><input type="date" name="date_to"></div>
         </div>
         <button type="submit" class="btn btn-pink">Preview</button>
     </form>
 </div>
 
-<div class="card">
-    <h3>Outstanding Balances</h3>
-    <a href="/reports/outstanding-balances" class="btn btn-pink">Preview</a>
-</div>
-
-<div class="card">
+<div class="card" style="margin:0;">
     <h3>Attendance</h3>
-    <form method="GET" action="/reports/attendance" style="display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap;">
-        <div>
-            <label style="display:block; font-size:13px; font-weight:600;">Class</label>
-            <select name="class">
-                <option value="">All</option>
-                <option value="Baby Room">Baby Room</option>
-                <option value="Nursery">Nursery</option>
-                <option value="ECD">ECD</option>
-            </select>
+    <form method="GET" action="/reports/attendance">
+        <div class="field"><label>Class</label>
+            <select name="class"><option value="">All</option><% classOptions.forEach(function(c) { %><option value="<%= c %>"><%= c %></option><% }); %></select>
         </div>
-        <div>
-            <label style="display:block; font-size:13px; font-weight:600;">From</label>
-            <input type="date" name="date_from">
-        </div>
-        <div>
-            <label style="display:block; font-size:13px; font-weight:600;">To</label>
-            <input type="date" name="date_to">
+        <div class="form-grid" style="box-shadow:none;border:0;padding:0;margin:0 0 14px;">
+            <div><label>From</label><input type="date" name="date_from"></div>
+            <div><label>To</label><input type="date" name="date_to"></div>
         </div>
         <button type="submit" class="btn btn-pink">Preview</button>
     </form>
 </div>
 
-<% if (typeof user !== 'undefined' && user && user.role === 'admin') { %>
-<div class="card">
-    <h3>Users</h3>
-    <a href="/reports/users" class="btn btn-pink">Preview</a>
+<div class="card" style="margin:0;">
+    <h3>Outstanding Balances</h3>
+    <p class="muted">Every child who owes money, largest balance first.</p>
+    <a href="/reports/outstanding-balances" class="btn btn-pink">Preview</a>
+    <% if (can('users.manage')) { %>
+        <h3 style="margin-top:22px;">Users</h3>
+        <a href="/reports/users" class="btn btn-pink">Preview</a>
+    <% } %>
 </div>
-<% } %>
-
+</div>
 <%- include('../partials/footer') %>

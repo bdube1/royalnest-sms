@@ -4,9 +4,27 @@ const crypto = require('crypto');
 const pool = require('../db/pool');
 const { logAction, diff } = require('../services/audit');
 const { getClassOptions } = require('../services/fees');
-const { requireAuth, requireRole } = require('../middleware/auth');
+const { requireAuth, requirePermission } = require('../middleware/auth');
 
 const jwt = require('jsonwebtoken');
+
+// The roles a user can be given, for the dropdowns.
+async function getRoles() {
+    return (await pool.query('SELECT key, name, is_admin, limited_to_classes FROM roles ORDER BY is_admin DESC, name')).rows;
+}
+
+// Refuses a change that would leave nobody able to manage the system.
+async function wouldRemoveLastAdmin(userId, newRole, newActive) {
+    const adminRoles = (await pool.query('SELECT key FROM roles WHERE is_admin')).rows.map((r) => r.key);
+    const target = (await pool.query('SELECT role, is_active FROM users WHERE id = $1', [userId])).rows[0];
+    if (!target || !adminRoles.includes(target.role) || !target.is_active) return false;
+    const stillAdmin = adminRoles.includes(newRole) && newActive;
+    if (stillAdmin) return false;
+    const others = (await pool.query(
+        'SELECT COUNT(*)::int AS c FROM users WHERE id <> $1 AND is_active AND role = ANY($2)', [userId, adminRoles]
+    )).rows[0].c;
+    return others === 0;
+}
 
 const router = express.Router();
 router.use(requireAuth);
@@ -31,11 +49,13 @@ function takeTempPassword(req, res) {
         return null;
     }
 }
-router.use(requireRole('admin'));
+router.use(requirePermission('users.manage'));
 
 router.get('/', async (req, res) => {
     const users = (await pool.query(
-        'SELECT id, email, display_name, role, is_active, locked_at, failed_login_attempts FROM users ORDER BY display_name'
+        `SELECT u.id, u.email, u.display_name, u.role, u.is_active, u.locked_at, u.failed_login_attempts,
+                COALESCE(r.name, u.role) AS role_name, COALESCE(r.limited_to_classes, FALSE) AS limited_to_classes
+         FROM users u LEFT JOIN roles r ON r.key = u.role ORDER BY u.is_active DESC, u.display_name`
     )).rows;
 
     // Every teacher's classes, grouped by user id, so the list page
@@ -49,7 +69,7 @@ router.get('/', async (req, res) => {
     users.forEach((u) => { u.classes = classesByUser[u.id] || []; });
 
     res.render('users/index', {
-        users, classOptions: await getClassOptions(),
+        users, classOptions: await getClassOptions(), roles: await getRoles(),
         saved: req.query.saved === '1', tempPassword: takeTempPassword(req, res),
     });
 });
@@ -59,7 +79,7 @@ router.post('/', async (req, res) => {
     if (!email || !display_name || !role) {
         return res.status(400).render('error', { message: 'Email, name, and role are all required.' });
     }
-    if (!['admin', 'office_staff', 'teacher'].includes(role)) {
+    if (!(await getRoles()).some((r) => r.key === role)) {
         return res.status(400).render('error', { message: 'Invalid role.' });
     }
 
@@ -109,7 +129,7 @@ router.get('/:id/edit', async (req, res) => {
     if (!user) {
         return res.status(404).render('error', { message: 'User not found.' });
     }
-    res.render('users/edit', { user });
+    res.render('users/edit', { user, roles: await getRoles() });
 });
 
 router.post('/:id/edit', async (req, res) => {
@@ -121,8 +141,11 @@ router.post('/:id/edit', async (req, res) => {
     if (!display_name || !email || !role) {
         return res.status(400).render('error', { message: 'Name, email, and role are all required.' });
     }
-    if (!['admin', 'office_staff', 'teacher'].includes(role)) {
+    if (!(await getRoles()).some((r) => r.key === role)) {
         return res.status(400).render('error', { message: 'Invalid role.' });
+    }
+    if (await wouldRemoveLastAdmin(before.id, role, before.is_active)) {
+        return res.status(400).render('error', { message: 'This is the only active administrator. Make someone else an administrator first.' });
     }
     const normalizedEmail = email.toLowerCase().trim();
     if (normalizedEmail !== before.email) {
@@ -186,6 +209,9 @@ router.post('/:id/toggle-active', async (req, res) => {
         return res.status(400).render('error', { message: 'You cannot deactivate your own account.' });
     }
     const newStatus = !user.is_active;
+    if (await wouldRemoveLastAdmin(user.id, user.role, newStatus)) {
+        return res.status(400).render('error', { message: 'This is the only active administrator. Make someone else an administrator first.' });
+    }
     await pool.query('UPDATE users SET is_active = $1, updated_at = now() WHERE id = $2', [newStatus, user.id]);
     await logAction(req, 'status_change', 'user', user.id, user.display_name, {
         is_active: { before: String(user.is_active), after: String(newStatus) },

@@ -1,9 +1,9 @@
 <%- include('layout-header', { title: 'Attendance Summary' }) %>
 <h1>Attendance Summary</h1>
-<p style="color:#666; margin-bottom:20px;">A running total of days present and absent for each of your children.</p>
+<p style="color:var(--muted); margin-bottom:20px;">A running total of days present and absent for each of your children.</p>
 
 <% if (children.length === 0) { %>
-    <div class="card"><p style="color:#666;">No attendance recorded yet.</p></div>
+    <div class="card"><p style="color:var(--muted);">No attendance recorded yet.</p></div>
 <% } %>
 
 <% children.forEach(function(c) { %>

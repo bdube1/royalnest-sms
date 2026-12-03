@@ -361,3 +361,77 @@ INSERT INTO terms (academic_year_id, name, label, start_date, end_date)
 INSERT INTO terms (academic_year_id, name, label, start_date, end_date)
     SELECT id, 'Term 3', 'Term 3, 2026', '2026-09-08', '2026-12-03' FROM academic_years WHERE year = 2026
     ON CONFLICT (academic_year_id, name) DO NOTHING;
+
+-- ---------- Ledger: one source of truth for every balance ----------
+-- "Balance brought forward" lines used to be added to a new term's
+-- invoice while the old invoice stayed unpaid too, so the same money
+-- was owed twice. Those lines are now kept only as information and
+-- never counted; a student's balance is simply every charge minus
+-- every payment, and invoice statuses come from applying payments to
+-- the oldest invoice first.
+ALTER TABLE invoice_line_items ADD COLUMN IF NOT EXISTS is_carry_forward BOOLEAN NOT NULL DEFAULT FALSE;
+UPDATE invoice_line_items SET is_carry_forward = TRUE
+    WHERE description = 'Balance brought forward from previous term' AND is_carry_forward = FALSE;
+
+-- Corrections: a payment recorded by mistake is voided (kept, with who
+-- and why), and an invoice issued by mistake is cancelled.
+ALTER TABLE payments ADD COLUMN IF NOT EXISTS voided_at TIMESTAMPTZ;
+ALTER TABLE payments ADD COLUMN IF NOT EXISTS voided_by_name VARCHAR(191);
+ALTER TABLE payments ADD COLUMN IF NOT EXISTS void_reason TEXT;
+ALTER TABLE invoices ADD COLUMN IF NOT EXISTS cancelled_reason TEXT;
+
+CREATE OR REPLACE VIEW ledger_charges AS
+    SELECT ili.id, ili.invoice_id, i.student_id, ili.description, ili.amount,
+           i.created_at AS posted_at, i.invoice_number, i.term
+    FROM invoice_line_items ili JOIN invoices i ON i.id = ili.invoice_id
+    WHERE i.status <> 'Cancelled' AND NOT ili.is_carry_forward;
+
+CREATE OR REPLACE VIEW ledger_payments AS
+    SELECT p.id, p.invoice_id, i.student_id, p.receipt_number, p.amount, p.method, p.paid_at,
+           p.recorded_by_name, p.notes, p.created_at, i.invoice_number, i.term
+    FROM payments p JOIN invoices i ON i.id = p.invoice_id
+    WHERE i.status <> 'Cancelled' AND p.voided_at IS NULL;
+
+-- ---------- Roles and privileges ----------
+-- Roles are created by an administrator and given privileges from a
+-- fixed list (see src/services/permissions.js). The three original
+-- roles stay, with the same access they always had, under the same
+-- keys, so every existing account keeps working unchanged.
+CREATE TABLE IF NOT EXISTS roles (
+    key                VARCHAR(50) PRIMARY KEY,
+    name               VARCHAR(100) NOT NULL,
+    description        TEXT,
+    is_admin           BOOLEAN NOT NULL DEFAULT FALSE,  -- every privilege, now and in future
+    limited_to_classes BOOLEAN NOT NULL DEFAULT FALSE,  -- only the classes assigned to the user
+    is_system          BOOLEAN NOT NULL DEFAULT FALSE,  -- cannot be deleted
+    created_at         TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS role_permissions (
+    role_key   VARCHAR(50) NOT NULL REFERENCES roles(key) ON DELETE CASCADE,
+    permission VARCHAR(60) NOT NULL,
+    PRIMARY KEY (role_key, permission)
+);
+
+INSERT INTO roles (key, name, description, is_admin, limited_to_classes, is_system) VALUES
+    ('admin', 'Administrator', 'Everything, including users, roles and settings', TRUE, FALSE, TRUE),
+    ('office_staff', 'Office Staff', 'Students, parents, applications, fees and reports', FALSE, FALSE, TRUE),
+    ('teacher', 'Teacher', 'Attendance and progress reports for their own classes', FALSE, TRUE, TRUE)
+    ON CONFLICT (key) DO NOTHING;
+
+INSERT INTO role_permissions (role_key, permission)
+    SELECT 'office_staff', p FROM unnest(ARRAY['students.view','students.edit','parents.manage','applications.view','applications.manage','fees.view','fees.invoice','fees.payment','reports.view']) AS p
+    WHERE NOT EXISTS (SELECT 1 FROM role_permissions WHERE role_key = 'office_staff')
+    ON CONFLICT DO NOTHING;
+INSERT INTO role_permissions (role_key, permission)
+    SELECT 'teacher', p FROM unnest(ARRAY['attendance.record','progress.write']) AS p
+    WHERE NOT EXISTS (SELECT 1 FROM role_permissions WHERE role_key = 'teacher')
+    ON CONFLICT DO NOTHING;
+
+-- A user's role is any role in the table above, not only the original three.
+ALTER TABLE users DROP CONSTRAINT IF EXISTS users_role_check;
+DO $$ BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'users_role_fk') THEN
+        ALTER TABLE users ADD CONSTRAINT users_role_fk FOREIGN KEY (role) REFERENCES roles(key) ON UPDATE CASCADE;
+    END IF;
+END $$;

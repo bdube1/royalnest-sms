@@ -1,79 +1,16 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Parent Portal — Royal Nest Nursery and Pre-School</title>
-<style>
-    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #FBF8F3; display: flex; align-items: center; justify-content: center; min-height: 100vh; margin: 0; }
-    .box { background: white; padding: 36px; border-radius: 10px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); width: 340px; }
-    h1 { font-size: 18px; color: #1C3D5E; margin-bottom: 4px; text-align: center; }
-    p.sub { text-align:center; color:#666; font-size:13px; margin-bottom:20px; }
-    label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; color: #1C3D5E; }
-    input { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 6px; margin-bottom: 16px; font-size: 14px; box-sizing: border-box; background: #fff; color: #1C2A38; }
-    button { width: 100%; padding: 10px; background: #C2185B; color: white; border: none; border-radius: 6px; font-size: 14px; cursor: pointer; }
-    button:hover { background: #9E1249; }
-    .error { background: #FBEAEA; color: #c62828; padding: 10px; border-radius: 6px; margin-bottom: 16px; font-size: 13px; }
-    .password-field { position: relative; }
-    .password-field input { padding-right: 40px; margin-bottom: 0; }
-    .password-toggle { position: absolute; right: 6px; top: 6px; width: auto; background: none; border: none; cursor: pointer; padding: 6px; color: #888; display: flex; }
-    .password-toggle:hover { color: #333; }
-    .password-toggle svg { width: 18px; height: 18px; }
-</style>
-</head>
-<body>
-<div class="box">
-    <h1>Royal Nest Nursery and Pre-School</h1>
-    <p class="sub">Parent Portal</p>
-    <% if (error) { %><div class="error"><%= error %></div><% } %>
-    <form method="POST" action="<%= basePath %>/login">
-        <label for="email">Email</label>
-        <input type="email" id="email" name="email" required autofocus>
-        <label for="password">Password</label>
-        <div class="password-field" style="margin-bottom:16px;">
-            <input type="password" id="password" name="password" required>
-            <input type="text" id="password_shadow" style="display:none;" tabindex="-1" autocomplete="off" aria-hidden="true">
-            <button type="button" class="password-toggle" data-target="password" aria-label="Show password">
-                <svg class="eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>
-                <svg class="eye-closed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none;"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-7 0-11-7-11-7a18.5 18.5 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 7 11 7a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
-            </button>
-        </div>
-        <label style="display:flex; align-items:center; gap:6px; font-weight:400; margin-bottom:16px;">
-            <input type="checkbox" name="remember_me" value="1" style="width:auto; margin:0;"> Remember me
-        </label>
-        <button type="submit">Log In</button>
-    </form>
-    <p style="text-align:center; margin-top:16px; font-size:13px;">
-        <a href="<%= basePath %>/forgot-password" style="color:#1C3D5E;">Forgot your password?</a>
-    </p>
-</div>
-<script>
-document.querySelectorAll('.password-toggle').forEach(function(btn) {
-    btn.addEventListener('mousedown', function(e) { e.preventDefault(); });
-    var targetId = btn.dataset.target;
-    var realInput = document.getElementById(targetId);
-    var shadowInput = document.getElementById(targetId + '_shadow');
-
-    realInput.addEventListener('input', function() { shadowInput.value = realInput.value; });
-    shadowInput.addEventListener('input', function() { realInput.value = shadowInput.value; });
-
-    btn.addEventListener('click', function() {
-        var currentlyShowing = shadowInput.style.display !== 'none';
-        if (currentlyShowing) {
-            shadowInput.style.display = 'none';
-            realInput.style.display = '';
-            realInput.focus();
-        } else {
-            shadowInput.value = realInput.value;
-            realInput.style.display = 'none';
-            shadowInput.style.display = '';
-            shadowInput.focus();
-        }
-        btn.querySelector('.eye-open').style.display = currentlyShowing ? '' : 'none';
-        btn.querySelector('.eye-closed').style.display = currentlyShowing ? 'none' : '';
-        btn.setAttribute('aria-label', currentlyShowing ? 'Hide password' : 'Show password');
-    });
-});
-</script>
-</body>
-</html>
+<%- include('../partials/auth-top', { pageTitle: 'Parent Portal sign in', portal: 'parent' }) %>
+<h2>Parent Portal</h2>
+<p class="lead">Royal Nest Nursery and Pre-School</p>
+<% if (error) { %><div class="error"><%= error %></div><% } %>
+<form method="POST" action="<%= basePath %>/login">
+    <label for="email">Email</label>
+    <%- include('../partials/email-field') %>
+    <label for="password">Password</label>
+    <%- include('../partials/password-field', { id: 'password' }) %>
+    <div class="row">
+        <label class="check"><input type="checkbox" name="remember_me" value="1"> Remember me</label>
+        <a class="link" href="<%= basePath %>/forgot-password">Forgot your password?</a>
+    </div>
+    <button type="submit" class="submit">Log In <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+</form>
+<%- include('../partials/auth-bottom') %>

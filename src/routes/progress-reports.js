@@ -1,15 +1,15 @@
 const express = require('express');
 const pool = require('../db/pool');
 const { logAction, diff } = require('../services/audit');
-const { requireAuth, requireRole, requireOwnClass } = require('../middleware/auth');
+const { requireAuth, requirePermission, requireOwnClass } = require('../middleware/auth');
 const { getClassOptions } = require('../services/fees');
 
 const router = express.Router();
 router.use(requireAuth);
-router.use(requireRole('admin', 'teacher'));
+router.use(requirePermission('progress.write', 'progress.release'));
 
 async function classesForUser(user) {
-    if (user.role === 'admin') return getClassOptions();
+    if (!user.limited_to_classes) return getClassOptions();
     return user.classes || [];
 }
 
@@ -119,7 +119,7 @@ router.get('/:id', requireOwnClass(reportClass), async (req, res) => {
 });
 
 // ---------- Release (Admin only - this is the gate a parent's eventual view depends on) ----------
-router.post('/:id/release', requireRole('admin'), async (req, res) => {
+router.post('/:id/release', requirePermission('progress.release'), async (req, res) => {
     const report = (await pool.query('SELECT * FROM progress_reports WHERE id = $1', [req.params.id])).rows[0];
     if (!report) {
         return res.status(404).render('error', { message: 'Report not found.' });

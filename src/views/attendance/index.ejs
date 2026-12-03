@@ -2,11 +2,11 @@
 <h1>Attendance</h1>
 
 <% if (saved) { %>
-    <div style="background:#E9F5E9; color:#2e7d32; padding:12px 16px; border-radius:6px; margin-bottom:16px;">✓ Attendance saved.</div>
+    <div class="flash">✓ Attendance saved.</div>
 <% } %>
 
 <% if (allowedClasses.length === 0) { %>
-    <p style="color:#666;">You don't have a class assigned yet - ask an administrator to set this on your account.</p>
+    <p style="color:var(--muted);">You don't have a class assigned yet - ask an administrator to set this on your account.</p>
 <% } else { %>
 <form method="GET" action="/attendance" class="filters" style="margin-bottom:20px;">
     <select name="class" onchange="this.form.submit()">
@@ -18,7 +18,7 @@
 </form>
 
 <% if (students.length === 0) { %>
-    <p style="color:#666;">No active students in this class.</p>
+    <p style="color:var(--muted);">No active students in this class.</p>
 <% } else { %>
 <form method="POST" action="/attendance">
     <input type="hidden" name="class" value="<%= selectedClass %>">
@@ -38,7 +38,7 @@
     </table>
     <button type="submit" class="btn btn-pink" style="margin-top:16px;">Save Attendance</button>
 </form>
-<p style="font-size:12px; color:#666; margin-top:8px;">Defaults to Present for anyone not already marked - switch to Absent where needed, then save.</p>
+<p style="font-size:12px; color:var(--muted); margin-top:8px;">Defaults to Present for anyone not already marked - switch to Absent where needed, then save.</p>
 <% } %>
 <% } %>
 <%- include('../partials/footer') %>

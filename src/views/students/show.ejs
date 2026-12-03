@@ -3,7 +3,7 @@
 <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:20px;">
     <div>
         <h1 style="margin-bottom:4px;"><%= student.full_name %></h1>
-        <p style="color:#666; font-size:14px;">
+        <p style="color:var(--muted); font-size:14px;">
             <%= student.student_number || '—' %>
             <% if (sourceApplication) { %> · Enrolled from application <a href="/applications/<%= sourceApplication.id %>"><%= sourceApplication.reference %></a><% } %>
         </p>
@@ -12,7 +12,7 @@
         <div style="flex-shrink:0; width:140px; text-align:center;">
             <img src="/students/<%= student.id %>/documents/<%= photo.id %>" alt="Passport photo of <%= student.full_name %>"
                  style="width:140px; height:140px; object-fit:cover; border-radius:8px; box-shadow:0 2px 8px rgba(0,0,0,0.12); border:2px solid white;">
-            <p style="font-size:11px; color:#666; margin-top:4px;">Passport Photo</p>
+            <p style="font-size:11px; color:var(--muted); margin-top:4px;">Passport Photo</p>
         </div>
     <% } %>
 </div>
@@ -27,7 +27,7 @@
 
 <div class="card">
     <h3>Record Info</h3>
-    <p style="font-size:13px; color:#666;">
+    <p style="font-size:13px; color:var(--muted);">
         Created <%= new Date(student.created_at).toLocaleString() %>
         <% if (creationEntry) { %> by <strong><%= creationEntry.user_name %></strong><% } %>
         —
@@ -82,7 +82,7 @@
             </div>
         <% }); %>
     <% } else { %>
-        <p style="color:#666;">No documents on file.</p>
+        <p style="color:var(--muted);">No documents on file.</p>
     <% } %>
 </div>
 
@@ -103,7 +103,7 @@
             </tbody>
         </table>
     <% } else { %>
-        <p style="color:#666;">No invoices yet.</p>
+        <p style="color:var(--muted);">No invoices yet.</p>
     <% } %>
 </div>
 
@@ -114,13 +114,13 @@
         <thead><tr><th>Receipt #</th><th>Date</th><th>Amount</th><th>Method</th><th>Invoice</th><th></th></tr></thead>
         <tbody>
             <% receipts.forEach(function(r) { %>
-                <tr>
-                    <td><%= r.receipt_number %></td>
-                    <td><%= new Date(r.paid_at).toLocaleDateString() %></td>
-                    <td>$<%= parseFloat(r.amount).toFixed(2) %></td>
+                <tr class="<%= r.voided_at ? 'voided' : '' %>">
+                    <td><%= r.receipt_number %><% if (r.voided_at) { %> <span class="badge badge-voided">Voided</span><% } %></td>
+                    <td><%= day(r.paid_at) %></td>
+                    <td><%= money(r.amount) %></td>
                     <td><%= r.method %></td>
                     <td><%= r.invoice_number %> (<%= r.term %>)</td>
-                    <td><a href="/fees/payments/<%= r.id %>/receipt" target="_blank" class="btn btn-outline" style="padding:4px 10px; font-size:12px;">Download</a></td>
+                    <td><a href="/fees/payments/<%= r.id %>/receipt" target="_blank" class="btn btn-outline btn-sm">Download</a></td>
                 </tr>
             <% }); %>
         </tbody>
@@ -143,7 +143,7 @@
 <div class="card">
     <h3>Record History</h3>
     <% if (recordHistory.length === 0) { %>
-        <p style="color:#666;">No history recorded yet.</p>
+        <p style="color:var(--muted);">No history recorded yet.</p>
     <% } else { %>
         <table>
             <thead><tr><th>When</th><th>Who</th><th>Activity</th><th>What Changed</th></tr></thead>

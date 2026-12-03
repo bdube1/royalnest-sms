@@ -1,6 +1,6 @@
 const express = require('express');
 const pool = require('../db/pool');
-const { requireAuth } = require('../middleware/auth');
+const { requireAuth, can } = require('../middleware/auth');
 const { getTermOptionsFromDb } = require('../services/fees');
 
 const router = express.Router();
@@ -11,8 +11,8 @@ router.get('/', async (req, res) => {
     // scoped to what their role can see - a teacher gets a much
     // smaller, class-focused view, not blank cards for numbers they
     // have no access to underneath.
-    const isStaffOrAdmin = req.user.role === 'admin' || req.user.role === 'office_staff';
-    const isTeacherOrAdmin = req.user.role === 'admin' || req.user.role === 'teacher';
+    const isStaffOrAdmin = can(req.user, 'students.view', 'fees.view', 'applications.view');
+    const isTeacherOrAdmin = can(req.user, 'attendance.record', 'progress.write');
 
     let stats = {};
 
@@ -25,26 +25,27 @@ router.get('/', async (req, res) => {
         // so the dashboard always reflects whichever term is actually
         // current without needing separate "which term is active"
         // configuration.
+        // "This term" is the term today falls in; between terms, the
+        // one that started most recently.
         const currentTerm = (await pool.query(
             `SELECT t.label FROM terms t JOIN academic_years ay ON ay.id = t.academic_year_id
-             ORDER BY ay.year DESC, t.name DESC LIMIT 1`
+             ORDER BY (CURRENT_DATE BETWEEN t.start_date AND t.end_date) DESC,
+                      (t.start_date <= CURRENT_DATE) DESC, t.start_date DESC NULLS LAST, ay.year DESC, t.name DESC
+             LIMIT 1`
         )).rows[0];
 
         let feesCollectedThisTerm = 0;
         let outstandingTotal = 0;
         if (currentTerm) {
             const collected = await pool.query(
-                `SELECT COALESCE(SUM(p.amount), 0) AS total FROM payments p
-                 JOIN invoices i ON i.id = p.invoice_id WHERE i.term = $1 AND i.status != 'Cancelled'`,
+                `SELECT COALESCE(SUM(amount), 0) AS total FROM ledger_payments WHERE term = $1`,
                 [currentTerm.label]
             );
             feesCollectedThisTerm = parseFloat(collected.rows[0].total);
         }
         const outstanding = await pool.query(
-            `SELECT COALESCE(SUM(ili.amount), 0) - COALESCE(
-                (SELECT SUM(p.amount) FROM payments p JOIN invoices i2 ON i2.id = p.invoice_id WHERE i2.status != 'Cancelled'), 0
-             ) AS total
-             FROM invoice_line_items ili JOIN invoices i ON i.id = ili.invoice_id WHERE i.status != 'Cancelled'`
+            `SELECT (SELECT COALESCE(SUM(amount), 0) FROM ledger_charges)
+                  - (SELECT COALESCE(SUM(amount), 0) FROM ledger_payments) AS total`
         );
         outstandingTotal = parseFloat(outstanding.rows[0].total);
 
@@ -64,7 +65,7 @@ router.get('/', async (req, res) => {
     }
 
     let teacherStats = null;
-    if (req.user.role === 'teacher') {
+    if (req.user.limited_to_classes) {
         const classes = req.user.classes || [];
         if (classes.length) {
             const myStudents = (await pool.query(

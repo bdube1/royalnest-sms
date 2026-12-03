@@ -2,7 +2,7 @@
 <h1>Parents</h1>
 
 <% if (saved) { %>
-    <div style="background:#E9F5E9; color:#2e7d32; padding:12px 16px; border-radius:6px; margin-bottom:16px;">✓ Saved.</div>
+    <div class="flash">✓ Saved.</div>
 <% } %>
 
 <div class="balance-summary">
@@ -47,5 +47,4 @@
         <% }); %>
     </tbody>
 </table>
-<p style="font-size:12px; color:#666; margin-top:10px;">"Reset Password" isn't shown yet — parents don't have a way to log in until the Parent Portal is built, so there's nothing yet for that action to reset.</p>
 <%- include('../partials/footer') %>

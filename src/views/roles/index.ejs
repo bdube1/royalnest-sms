@@ -1,0 +1,32 @@
+<%- include('../partials/header', { title: 'Roles & Privileges', activeNav: 'roles' }) %>
+<div class="page-head">
+    <div><h1>Roles &amp; Privileges</h1><div class="sub">Each role is a set of privileges. Give a user a role on the Users page.</div></div>
+    <a href="/roles/new" class="btn btn-pink">+ New Role</a>
+</div>
+<% if (saved) { %><div class="flash">✓ Saved.</div><% } %>
+
+<% roles.forEach(function(r) { %>
+<div class="card">
+    <div class="actions" style="justify-content:space-between; align-items:flex-start;">
+        <div>
+            <h3 style="margin:0;"><%= r.name %>
+                <% if (r.is_admin) { %><span class="badge badge-rose" style="margin-left:6px;">All privileges</span><% } %>
+                <% if (r.limited_to_classes) { %><span class="badge badge-draft" style="margin-left:6px;">Own classes only</span><% } %>
+                <% if (r.is_system) { %><span class="badge badge-cancelled" style="margin-left:6px;">Built-in</span><% } %>
+            </h3>
+            <% if (r.description) { %><div class="muted" style="margin-top:4px;"><%= r.description %></div><% } %>
+            <div class="muted" style="margin-top:4px; font-size:13px;"><%= r.user_count %> active user<%= r.user_count === 1 ? '' : 's' %></div>
+        </div>
+        <div class="actions">
+            <a href="/roles/<%= r.key %>/edit" class="btn btn-outline btn-sm">Edit</a>
+            <% if (!r.is_system) { %>
+                <form method="POST" action="/roles/<%= r.key %>/delete" data-confirm="Delete the role <%= r.name %>?"><button class="btn btn-outline btn-sm" type="submit">Delete</button></form>
+            <% } %>
+        </div>
+    </div>
+    <div class="chips" style="margin-top:12px;">
+        <% r.permissions.forEach(function(p) { %><span class="chip"><%= labelFor(p) %></span><% }); %>
+    </div>
+</div>
+<% }); %>
+<%- include('../partials/footer') %>

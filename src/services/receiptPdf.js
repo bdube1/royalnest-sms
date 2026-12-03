@@ -1,4 +1,5 @@
 const pool = require('../db/pool');
+const { getInvoiceBalance } = require('./fees');
 const { NAVY, PINK, CREAM, LIGHT_BORDER, GREY, DARK_GREY, GREEN, RED, WHITE, fmt, fmtDateLong } = require('./statementPdf');
 
 async function generateReceiptHandler(req, res) {
@@ -8,7 +9,7 @@ async function generateReceiptHandler(req, res) {
     }
     const invoice = (await pool.query('SELECT * FROM invoices WHERE id = $1', [payment.invoice_id])).rows[0];
     const student = (await pool.query('SELECT * FROM students WHERE id = $1', [invoice.student_id])).rows[0];
-    const lineItems = (await pool.query('SELECT * FROM invoice_line_items WHERE invoice_id = $1', [invoice.id])).rows;
+    const lineItems = (await pool.query('SELECT * FROM invoice_line_items WHERE invoice_id = $1 AND NOT is_carry_forward', [invoice.id])).rows;
 
     // This invoice's own balance only - never the child's balance
     // across their whole account. Showing an unrelated figure here
@@ -16,9 +17,7 @@ async function generateReceiptHandler(req, res) {
     // like money is still owed, when what's outstanding (if anything)
     // might be a completely different term's invoice. The Statement,
     // not this document, is where the whole-account balance belongs.
-    const invoiceTotal = lineItems.reduce((sum, item) => sum + parseFloat(item.amount), 0);
-    const allPaymentsOnInvoice = (await pool.query('SELECT COALESCE(SUM(amount),0) AS total FROM payments WHERE invoice_id = $1', [invoice.id])).rows[0].total;
-    const invoiceBalance = Math.round((invoiceTotal - parseFloat(allPaymentsOnInvoice)) * 100) / 100;
+    const { total: invoiceTotal, balance: invoiceBalance } = await getInvoiceBalance(invoice.id);
 
     const PDFDocument = require('pdfkit');
     const doc = new PDFDocument({ size: 'A4', margins: { top: 45, bottom: 45, left: 50, right: 50 }, autoFirstPage: true });
@@ -213,6 +212,16 @@ async function generateReceiptHandler(req, res) {
         'Please retain this invoice for your records. Amounts are in USD unless otherwise indicated. For any billing queries, contact the school office at info@royalnest.co.zw.',
         left, doc.y, { width: contentWidth, align: 'left', lineGap: 1 }
     );
+
+    if (payment.voided_at) {
+        // A voided payment's receipt stays printable for the record, clearly marked.
+        doc.save();
+        doc.rotate(-30, { origin: [pageWidth / 2, 380] });
+        doc.font('Times-Bold').fontSize(90).fillColor(RED).opacity(0.18)
+            .text('VOIDED', 0, 330, { width: pageWidth, align: 'center', lineBreak: false });
+        doc.restore();
+        doc.opacity(1);
+    }
 
     drawFooter();
     doc.end();

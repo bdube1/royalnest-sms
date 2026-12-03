@@ -4,13 +4,13 @@ const pool = require('../db/pool');
 const { logAction } = require('../services/audit');
 const { generateStudentNumber } = require('../services/students');
 const { findOrCreateParent } = require('../services/parents');
-const { requireAuth, requireRole } = require('../middleware/auth');
+const { requireAuth, requirePermission } = require('../middleware/auth');
 
 const router = express.Router();
 const UPLOAD_DIR = process.env.UPLOAD_DIR || path.join(__dirname, '../../uploads');
 
 router.use(requireAuth);
-router.use(requireRole('admin', 'office_staff'));
+router.use(requirePermission('applications.view'));
 
 const STATUS_OPTIONS = ['New', 'Reviewed', 'Accepted', 'Waitlisted'];
 
@@ -41,7 +41,7 @@ router.get('/:id', async (req, res) => {
     res.render('applications/show', { app, documents, statuses: STATUS_OPTIONS });
 });
 
-router.post('/:id/status', async (req, res) => {
+router.post('/:id/status', requirePermission('applications.manage'), async (req, res) => {
     const { status } = req.body;
     if (!STATUS_OPTIONS.includes(status)) {
         return res.status(400).render('error', { message: 'Invalid status.' });
@@ -67,7 +67,7 @@ router.post('/:id/status', async (req, res) => {
  * Accepted; running it twice on the same application is a no-op the
  * second time.
  */
-router.post('/:id/enrol', async (req, res) => {
+router.post('/:id/enrol', requirePermission('applications.manage'), async (req, res) => {
     const app = (await pool.query('SELECT * FROM applications WHERE id = $1', [req.params.id])).rows[0];
     if (!app) {
         return res.status(404).render('error', { message: 'Application not found.' });

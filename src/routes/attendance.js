@@ -1,12 +1,12 @@
 const express = require('express');
 const pool = require('../db/pool');
 const { logAction } = require('../services/audit');
-const { requireAuth, requireRole, requireOwnClass } = require('../middleware/auth');
+const { requireAuth, requirePermission, requireOwnClass } = require('../middleware/auth');
 const { getClassOptions } = require('../services/fees');
 
 const router = express.Router();
 router.use(requireAuth);
-router.use(requireRole('admin', 'teacher'));
+router.use(requirePermission('attendance.record'));
 
 /**
  * Which classes this logged-in user is allowed to take a register
@@ -16,7 +16,7 @@ router.use(requireRole('admin', 'teacher'));
  * which link happens to be shown on a menu.
  */
 async function classesForUser(user) {
-    if (user.role === 'admin') return getClassOptions();
+    if (!user.limited_to_classes) return getClassOptions();
     return user.classes || [];
 }
 

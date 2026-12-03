@@ -1,7 +1,7 @@
 <%- include('layout-header', { title: student.full_name }) %>
 <a href="<%= basePath %>/dashboard" style="font-size:13px;">&larr; Back to My Children</a>
 <h1 style="margin-top:8px;"><%= student.full_name %></h1>
-<p style="color:#666; margin-bottom:16px;">
+<p style="color:var(--muted); margin-bottom:16px;">
     <%= student.student_number || '' %><% if (student.class) { %> · <%= student.class %><% } %>
     <span class="badge badge-<%= student.status.toLowerCase() %>" style="margin-left:8px;"><%= student.status %></span>
 </p>
@@ -30,7 +30,7 @@
 <div class="card">
     <h3>Receipts</h3>
     <% if (receipts.length === 0) { %>
-        <p style="color:#666;">No payments recorded yet.</p>
+        <p style="color:var(--muted);">No payments recorded yet.</p>
     <% } else { %>
         <table>
             <thead><tr><th>Receipt #</th><th>Date</th><th>Amount</th><th>Method</th><th></th></tr></thead>
@@ -52,7 +52,7 @@
 <div class="card">
     <h3>Progress Reports</h3>
     <% if (progressReports.length === 0) { %>
-        <p style="color:#666;">No progress reports have been released yet.</p>
+        <p style="color:var(--muted);">No progress reports have been released yet.</p>
     <% } else { %>
         <% progressReports.forEach(function(r) { %>
             <div style="border-bottom:1px solid #eee; padding:12px 0;">
@@ -69,7 +69,7 @@
 <div class="card">
     <h3>Attendance Summary</h3>
     <% if (attendanceSummary.length === 0) { %>
-        <p style="color:#666;">No attendance recorded yet.</p>
+        <p style="color:var(--muted);">No attendance recorded yet.</p>
     <% } else { %>
         <% attendanceSummary.forEach(function(a) { %>
             <p><%= a.status %>: <strong><%= a.c %></strong> day<%= a.c == 1 ? '' : 's' %></p>

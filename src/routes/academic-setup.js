@@ -1,11 +1,11 @@
 const express = require('express');
 const pool = require('../db/pool');
 const { logAction } = require('../services/audit');
-const { requireAuth, requireRole } = require('../middleware/auth');
+const { requireAuth, requirePermission } = require('../middleware/auth');
 
 const router = express.Router();
 router.use(requireAuth);
-router.use(requireRole('admin'));
+router.use(requirePermission('academic.manage'));
 
 router.get('/', async (req, res) => {
     const years = (await pool.query('SELECT * FROM academic_years ORDER BY year DESC')).rows;

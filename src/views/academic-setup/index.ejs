@@ -1,9 +1,9 @@
 <%- include('../partials/header', { title: 'Academic Setup' }) %>
 <h1>Academic Setup</h1>
-<p style="color:#666; font-size:14px;">Manage academic years, terms, and classes here — anything you add shows up in every dropdown across the system immediately. This is a separate system from your website; if you update term dates here, update the matching dates in your website's Contact & Settings too, so both stay aligned.</p>
+<p style="color:var(--muted); font-size:14px;">Manage academic years, terms, and classes here — anything you add shows up in every dropdown across the system immediately. This is a separate system from your website; if you update term dates here, update the matching dates in your website's Contact & Settings too, so both stay aligned.</p>
 
 <% if (saved) { %>
-    <div style="background:#E9F5E9; color:#2e7d32; padding:12px 16px; border-radius:6px; margin-bottom:16px;">✓ Saved.</div>
+    <div class="flash">✓ Saved.</div>
 <% } %>
 
 <div class="card">

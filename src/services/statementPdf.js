@@ -44,56 +44,22 @@ async function generateStatementHandler(req, res) {
         return res.status(404).render('error', { message: 'Student not found.' });
     }
 
-    const invoices = (await pool.query(
-        "SELECT * FROM invoices WHERE student_id = $1 AND status != 'Cancelled' ORDER BY created_at",
-        [student.id]
-    )).rows;
+    // The same ledger the Reports > Fee Statement screen shows: optional
+    // ?from=YYYY-MM-DD&to=YYYY-MM-DD, anything earlier carried in as the
+    // opening balance.
+    const isDay = (v) => /^\d{4}-\d{2}-\d{2}$/.test(v || '');
+    const from = isDay(req.query.from) ? req.query.from : null;
+    const to = isDay(req.query.to) ? req.query.to : null;
+    const { getStudentLedger } = require('./fees');
+    const result = await getStudentLedger(student.id, { from, to });
+    const ledger = result.rows;
+    const openingBalance = result.opening;
+    const totalCharges = result.totalDebits;
+    const totalPayments = result.totalCredits;
+    const closingBalance = result.closing;
+    const periodStart = from ? new Date(from) : (ledger.length ? new Date(ledger[0].date) : new Date());
+    const periodEnd = to ? new Date(to) : new Date();
 
-    // One running ledger: a debit entry per invoice (its full charge,
-    // line items combined into one description) and a credit entry
-    // per payment, merged and sorted chronologically so a running
-    // balance carries down the page like a real bank/school statement.
-    const transactions = [];
-    for (const inv of invoices) {
-        const lineItems = (await pool.query('SELECT * FROM invoice_line_items WHERE invoice_id = $1', [inv.id])).rows;
-        const total = lineItems.reduce((sum, item) => sum + parseFloat(item.amount), 0);
-        const description = lineItems.map((li) => li.description).join(' & ');
-
-        transactions.push({ date: inv.created_at, reference: inv.invoice_number, description: description || inv.term, debit: total, credit: 0 });
-
-        const payments = (await pool.query('SELECT * FROM payments WHERE invoice_id = $1 ORDER BY paid_at', [inv.id])).rows;
-        payments.forEach((p) => {
-            transactions.push({
-                date: p.paid_at,
-                reference: p.receipt_number,
-                description: `Payment Received \u2013 ${description || inv.term} (Ref. ${inv.invoice_number})`,
-                debit: 0,
-                credit: parseFloat(p.amount),
-            });
-        });
-    }
-
-    // A charge must sort before the payment that settles it, even on
-    // the same calendar day - compared by day only, since a payment's
-    // date has no time-of-day component but an invoice's creation
-    // timestamp does.
-    const dayOnly = (d) => new Date(d).toISOString().slice(0, 10);
-    transactions.sort((a, b) => {
-        const dayDiff = dayOnly(a.date).localeCompare(dayOnly(b.date));
-        return dayDiff !== 0 ? dayDiff : b.debit - a.debit;
-    });
-
-    let runningBalance = 0;
-    const ledger = transactions.map((t) => {
-        runningBalance += t.debit - t.credit;
-        return { ...t, balance: runningBalance };
-    });
-
-    const totalCharges = transactions.reduce((sum, t) => sum + t.debit, 0);
-    const totalPayments = transactions.reduce((sum, t) => sum + t.credit, 0);
-    const closingBalance = Math.round((totalCharges - totalPayments) * 100) / 100;
-
-    const periodStart = ledger.length ? new Date(ledger[0].date) : new Date();
     const today = new Date();
     const statementNumber = `${student.student_number || 'NOSTUDNO'}-${today.toISOString().slice(0, 10).replace(/-/g, '')}`;
 
@@ -163,7 +129,7 @@ async function generateStatementHandler(req, res) {
     doc.font('Times-Roman').fontSize(9).fillColor(GREY)
         .text(`Generated: ${fmtGenerated(today)}`, titleX, headerY + 42, { width: titleWidth, align: 'right' });
     doc.font('Times-Roman').fontSize(9).fillColor(GREY)
-        .text(`Period: ${fmtDateLong(periodStart)} \u2013 ${fmtDateLong(today)}`, titleX, headerY + 56, { width: titleWidth, align: 'right' });
+        .text(`Period: ${fmtDateLong(periodStart)} \u2013 ${fmtDateLong(periodEnd)}`, titleX, headerY + 56, { width: titleWidth, align: 'right' });
 
     // ---------- Pink divider ----------
     const dividerY = 136;
@@ -269,14 +235,14 @@ async function generateStatementHandler(req, res) {
     });
     doc.y = headerRowY + 27;
 
-    drawTableRow([fmtDate(periodStart), '\u2014', 'Opening Balance', '', '', fmt(0)], { background: CREAM, bold: true, textColor: NAVY });
+    drawTableRow([fmtDate(periodStart), '\u2014', 'Opening Balance', '', '', fmt(openingBalance)], { background: CREAM, bold: true, textColor: NAVY });
     ledger.forEach((t) => {
         drawTableRow(
             [fmtDate(t.date), t.reference, t.description, t.debit ? fmt(t.debit) : '', t.credit ? fmt(t.credit) : '', fmt(t.balance)],
             { background: '#FAF9F6', textColor: DARK_GREY }
         );
     });
-    drawTableRow([fmtDate(today), '\u2014', 'Closing Balance', '', '', fmt(closingBalance)], { background: CREAM, bold: true, textColor: NAVY });
+    drawTableRow([fmtDate(periodEnd), '\u2014', 'Closing Balance', '', '', fmt(closingBalance)], { background: CREAM, bold: true, textColor: NAVY });
 
     // ---------- Summary ----------
     doc.moveDown(2);
@@ -284,6 +250,7 @@ async function generateStatementHandler(req, res) {
     const summaryX = pageWidth - right - summaryWidth;
 
     doc.font('Times-Roman').fontSize(10).fillColor(DARK_GREY);
+    doc.text(`Opening Balance                  ${fmt(openingBalance)}`, summaryX, doc.y, { width: summaryWidth, align: 'right' });
     doc.text(`Total Charges                    ${fmt(totalCharges)}`, summaryX, doc.y, { width: summaryWidth, align: 'right' });
     doc.moveDown(0.35);
     doc.text(`Total Payments Received         ${fmt(totalPayments)}`, summaryX, doc.y, { width: summaryWidth, align: 'right' });
@@ -293,7 +260,7 @@ async function generateStatementHandler(req, res) {
 
     doc.moveDown(1.3);
     doc.font('Times-Bold').fontSize(13).fillColor(closingBalance > 0 ? RED : GREEN);
-    doc.text(closingBalance > 0 ? `BALANCE DUE: ${fmt(closingBalance)}` : 'PAID IN FULL', summaryX, doc.y, { width: summaryWidth, align: 'right' });
+    doc.text(closingBalance > 0 ? `BALANCE DUE: ${fmt(closingBalance)}` : (closingBalance < 0 ? `IN CREDIT: ${fmt(-closingBalance)}` : 'PAID IN FULL'), summaryX, doc.y, { width: summaryWidth, align: 'right' });
 
     doc.moveDown(1.7);
     doc.font('Times-Bold').fontSize(9).fillColor(NAVY)

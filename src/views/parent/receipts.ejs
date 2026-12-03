@@ -1,10 +1,10 @@
 <%- include('layout-header', { title: 'Receipts' }) %>
 <h1>Receipts</h1>
-<p style="color:#666; margin-bottom:20px;">Every payment recorded for your children, with a downloadable receipt for each.</p>
+<p style="color:var(--muted); margin-bottom:20px;">Every payment recorded for your children, with a downloadable receipt for each.</p>
 
 <div class="card">
     <% if (receipts.length === 0) { %>
-        <p style="color:#666;">No payments recorded yet.</p>
+        <p style="color:var(--muted);">No payments recorded yet.</p>
     <% } else { %>
         <table>
             <thead><tr><th>Receipt #</th><th>Child</th><th>Date</th><th>Amount</th><th>Method</th><th></th></tr></thead>

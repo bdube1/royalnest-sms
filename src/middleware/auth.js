@@ -1,5 +1,6 @@
 const jwt = require('jsonwebtoken');
 const pool = require('../db/pool');
+const { ALL_PERMISSIONS } = require('../services/permissions');
 
 const JWT_SECRET = process.env.JWT_SECRET;
 
@@ -44,7 +45,10 @@ async function attachUser(req, res, next) {
 
     try {
         const result = await pool.query(
-            'SELECT id, email, display_name, role FROM users WHERE id = $1 AND is_active = TRUE',
+            `SELECT u.id, u.email, u.display_name, u.role, r.name AS role_name,
+                    COALESCE(r.is_admin, FALSE) AS is_admin, COALESCE(r.limited_to_classes, FALSE) AS limited_to_classes
+             FROM users u LEFT JOIN roles r ON r.key = u.role
+             WHERE u.id = $1 AND u.is_active = TRUE`,
             [payload.id]
         );
         if (result.rows.length === 0) {
@@ -61,7 +65,15 @@ async function attachUser(req, res, next) {
         // the rest of req.user - so adding or removing a class from a
         // teacher's account takes effect on their very next request,
         // not only after they log out and back in.
-        if (req.user.role === 'teacher') {
+        // Privileges come from the user's role, looked up fresh every request,
+        // so a change to a role applies on the very next click.
+        if (req.user.is_admin) {
+            req.user.permissions = ALL_PERMISSIONS.slice();
+        } else {
+            const perms = await pool.query('SELECT permission FROM role_permissions WHERE role_key = $1', [req.user.role]);
+            req.user.permissions = perms.rows.map((r) => r.permission);
+        }
+        if (req.user.limited_to_classes) {
             const classRows = await pool.query('SELECT class FROM teacher_classes WHERE user_id = $1', [req.user.id]);
             req.user.classes = classRows.rows.map(r => r.class);
         } else {
@@ -80,17 +92,20 @@ function requireAuth(req, res, next) {
     next();
 }
 
-/**
- * Restricts a route to one or more roles. Admin always passes,
- * regardless of which roles are listed - matching the confirmed spec
- * (Administrator/Proprietor can do everything).
- */
-function requireRole(...allowedRoles) {
+/** True when the signed-in user's role grants any of these privileges. */
+function can(user, ...permissions) {
+    if (!user) return false;
+    if (user.is_admin) return true;
+    return permissions.some((p) => (user.permissions || []).includes(p));
+}
+
+/** Restricts a route to users whose role grants any of the given privileges. */
+function requirePermission(...permissions) {
     return (req, res, next) => {
         if (!req.user) {
             return res.redirect('/login');
         }
-        if (req.user.role === 'admin' || allowedRoles.includes(req.user.role)) {
+        if (can(req.user, ...permissions)) {
             return next();
         }
         res.status(403).render('error', {
@@ -100,25 +115,16 @@ function requireRole(...allowedRoles) {
 }
 
 /**
- * A teacher may only ever act on their own assigned class. This is
- * enforced here, at the data layer, not just by hiding menu items -
- * so a teacher can never reach another class's records even by
- * guessing a URL. Admin and Office Staff are never restricted by
- * class (Office Staff has no attendance/report access at all - that's
- * gated by requireRole separately).
- *
- * getClassFromRequest may return a plain value or a Promise (e.g.
- * when it needs to look the class up from the database, rather than
- * trust an unverified value submitted in the request itself) - always
- * awaited here, so either kind of function behaves correctly.
+ * Users whose role is limited to their classes (teachers) may only act on
+ * their own assigned classes - enforced here at the data layer, not just by
+ * hiding menu items, so guessing a URL never reaches another class.
+ * getClassFromRequest may return a value or a Promise (looked up from the
+ * database rather than trusted from the request).
  */
 function requireOwnClass(getClassFromRequest) {
     return async (req, res, next) => {
-        if (req.user.role === 'admin') {
+        if (!req.user.limited_to_classes) {
             return next();
-        }
-        if (req.user.role !== 'teacher') {
-            return res.status(403).render('error', { message: 'You do not have permission to do this.' });
         }
         const requestedClass = await getClassFromRequest(req);
         if (requestedClass && !(req.user.classes || []).includes(requestedClass)) {
@@ -128,4 +134,4 @@ function requireOwnClass(getClassFromRequest) {
     };
 }
 
-module.exports = { attachUser, requireAuth, requireRole, requireOwnClass };
+module.exports = { attachUser, requireAuth, requirePermission, requireOwnClass, can };

@@ -1,84 +1,106 @@
-<%- include('../partials/header', { title: invoice.invoice_number }) %>
-<h1><%= invoice.invoice_number %> <span style="font-weight:400; color:#666; font-size:16px;">— <%= student.full_name %></span></h1>
-
-<% if (saved) { %>
-    <div style="background:#E9F5E9; color:#2e7d32; padding:12px 16px; border-radius:6px; margin-bottom:16px;">✓ Payment recorded.</div>
-<% } %>
-
-<div class="balance-summary">
-    <div class="balance-box"><div class="label">Total Invoiced</div><div class="amount">$<%= total.toFixed(2) %></div></div>
-    <div class="balance-box"><div class="label">Total Paid</div><div class="amount" style="color:#2e7d32;">$<%= paid.toFixed(2) %></div></div>
-    <div class="balance-box <%= balance > 0 ? 'owing' : '' %>"><div class="label">Balance</div><div class="amount">$<%= balance.toFixed(2) %></div></div>
+<%- include('../partials/header', { title: invoice.invoice_number, activeNav: 'fees' }) %>
+<div class="page-head">
+    <div>
+        <h1><%= invoice.invoice_number %></h1>
+        <div class="sub"><a href="/students/<%= student.id %>"><%= student.full_name %></a> · <%= student.student_number || '' %> · <%= student.class || '' %></div>
+    </div>
+    <div class="actions">
+        <a href="/students/<%= student.id %>" class="btn btn-outline">Back to Student</a>
+        <a href="/fees/students/<%= student.id %>/statement" class="btn btn-outline" target="_blank"><%- icon('download') %> Statement</a>
+    </div>
 </div>
 
-<p>
+<% if (saved) { %><div class="flash">✓ Saved.</div><% } %>
+
+<div class="balance-summary">
+    <div class="balance-box"><div class="label">Total Invoiced</div><div class="amount"><%= money(total) %></div></div>
+    <div class="balance-box credit"><div class="label">Total Paid</div><div class="amount"><%= money(paid) %></div></div>
+    <div class="balance-box <%= balance > 0 ? 'owing' : '' %>"><div class="label">Balance on this invoice</div><div class="amount"><%= money(balance) %></div></div>
+    <div class="balance-box <%= accountBalance > 0 ? 'owing' : 'credit' %>"><div class="label"><%= accountBalance < 0 ? 'Account in credit' : 'Whole account owes' %></div><div class="amount"><%= money(Math.abs(accountBalance)) %></div></div>
+</div>
+
+<div class="actions" style="margin-bottom:18px;">
     <span class="badge badge-<%= invoice.status.toLowerCase().replace(/ /g, '-') %>"><%= invoice.status %></span>
-    <% if (invoice.due_date && new Date(invoice.due_date) < new Date() && balance > 0) { %>
-        <span class="badge badge-unpaid">Overdue</span>
-    <% } %>
-    Term: <%= invoice.term %> <% if (invoice.due_date) { %> · Due: <%= new Date(invoice.due_date).toLocaleDateString() %><% } %>
-</p>
+    <% if (invoice.status !== 'Cancelled' && invoice.due_date && new Date(invoice.due_date) < new Date() && balance > 0) { %><span class="badge badge-unpaid">Overdue</span><% } %>
+    <span class="muted">Term: <strong><%= invoice.term %></strong><% if (invoice.due_date) { %> · Due: <strong><%= day(invoice.due_date) %></strong><% } %></span>
+    <% if (invoice.status === 'Cancelled' && invoice.cancelled_reason) { %><span class="muted">· Cancelled: <%= invoice.cancelled_reason %></span><% } %>
+</div>
 
 <div class="card">
     <h3>Line Items</h3>
     <table>
-        <thead><tr><th>Description</th><th>Amount</th></tr></thead>
+        <thead><tr><th>Description</th><th class="num">Amount</th></tr></thead>
         <tbody>
             <% lineItems.forEach(function(item) { %>
-                <tr><td><%= item.description %></td><td>$<%= parseFloat(item.amount).toFixed(2) %></td></tr>
+                <tr><td><%= item.description %></td><td class="num"><%= money(item.amount) %></td></tr>
             <% }); %>
+            <tr class="total"><td>Total</td><td class="num"><%= money(total) %></td></tr>
         </tbody>
     </table>
+    <% if (accountBalance - balance > 0.004) { %>
+        <p class="muted" style="margin:10px 0 0;">Earlier invoices still owe <strong><%= money(accountBalance - balance) %></strong>. Payments always settle the oldest invoice first.</p>
+    <% } %>
 </div>
 
 <div class="card">
     <h3>Payments</h3>
     <% if (payments.length === 0) { %>
-        <p style="color:#666;">No payments recorded yet.</p>
+        <p class="muted">No payments recorded yet.</p>
     <% } else { %>
         <table>
-            <thead><tr><th>Receipt #</th><th>Date</th><th>Amount</th><th>Method</th><th>Recorded By</th><th></th></tr></thead>
+            <thead><tr><th>Receipt #</th><th>Date</th><th class="num">Amount</th><th>Method</th><th>Recorded By</th><th></th></tr></thead>
             <tbody>
                 <% payments.forEach(function(p) { %>
-                    <tr>
+                    <tr class="<%= p.voided_at ? 'voided' : '' %>">
                         <td><%= p.receipt_number %></td>
-                        <td><%= new Date(p.paid_at).toLocaleDateString() %></td>
-                        <td>$<%= parseFloat(p.amount).toFixed(2) %></td>
+                        <td><%= day(p.paid_at) %></td>
+                        <td class="num"><%= money(p.amount) %></td>
                         <td><%= p.method %></td>
                         <td><%= p.recorded_by_name %></td>
-                        <td><a href="/fees/payments/<%= p.id %>/receipt" target="_blank" class="btn btn-outline" style="padding:4px 10px; font-size:12px;">Download Receipt</a></td>
+                        <td style="text-decoration:none;">
+                            <div class="actions">
+                                <a href="/fees/payments/<%= p.id %>/receipt" target="_blank" class="btn btn-outline btn-sm">Receipt</a>
+                                <% if (p.voided_at) { %>
+                                    <span class="badge badge-voided" title="<%= p.void_reason %>">Voided by <%= p.voided_by_name %></span>
+                                <% } else if (can('fees.void')) { %>
+                                    <details class="inline">
+                                        <summary class="btn btn-outline btn-sm">Void</summary>
+                                        <form method="POST" action="/fees/payments/<%= p.id %>/void" data-confirm="Void receipt <%= p.receipt_number %>? It will stop counting towards the balance.">
+                                            <input type="text" name="reason" placeholder="Reason" required maxlength="200">
+                                            <button class="btn btn-danger btn-sm" type="submit">Void payment</button>
+                                        </form>
+                                    </details>
+                                <% } %>
+                            </div>
+                        </td>
                     </tr>
                 <% }); %>
             </tbody>
         </table>
     <% } %>
 
-    <% if (balance > 0) { %>
-    <h3 style="margin-top:20px;">Record a Payment</h3>
-    <form method="POST" action="/fees/invoices/<%= invoice.id %>/payments" style="display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap;">
-        <div>
-            <label style="display:block; font-size:13px; font-weight:600; margin-bottom:4px;">Amount</label>
-            <input type="number" name="amount" step="0.01" min="0.01" max="<%= balance %>" required>
+    <% if (invoice.status !== 'Cancelled' && balance > 0 && can('fees.payment')) { %>
+    <h3 style="margin-top:22px;">Record a Payment</h3>
+    <form method="POST" action="/fees/invoices/<%= invoice.id %>/payments" class="form-grid" style="box-shadow:none; border:0; padding:0; margin:0; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); align-items:end;">
+        <div><label>Amount</label><input type="number" name="amount" step="0.01" min="0.01" max="<%= balance %>" required inputmode="decimal"></div>
+        <div><label>Method</label>
+            <select name="method" required><% paymentMethods.forEach(function(m) { %><option value="<%= m %>"><%= m %></option><% }); %></select>
         </div>
-        <div>
-            <label style="display:block; font-size:13px; font-weight:600; margin-bottom:4px;">Method</label>
-            <select name="method" required>
-                <% paymentMethods.forEach(function(m) { %><option value="<%= m %>"><%= m %></option><% }); %>
-            </select>
-        </div>
-        <div>
-            <label style="display:block; font-size:13px; font-weight:600; margin-bottom:4px;">Date</label>
-            <input type="date" name="paid_at" value="<%= new Date().toISOString().slice(0,10) %>">
-        </div>
-        <div style="flex:1; min-width:180px;">
-            <label style="display:block; font-size:13px; font-weight:600; margin-bottom:4px;">Notes (optional)</label>
-            <input type="text" name="notes" style="width:100%;">
-        </div>
-        <button type="submit" class="btn btn-pink">Record Payment</button>
+        <div><label>Date</label><input type="date" name="paid_at" value="<%= new Date().toISOString().slice(0,10) %>"></div>
+        <div><label>Notes (optional)</label><input type="text" name="notes"></div>
+        <div><button type="submit" class="btn btn-pink" style="width:100%;">Record Payment</button></div>
     </form>
     <% } %>
 </div>
 
-<a href="/students/<%= student.id %>" class="btn btn-outline">Back to Student</a>
-<a href="/fees/students/<%= student.id %>/statement" class="btn btn-outline" target="_blank">Download Statement</a>
+<% if (invoice.status !== 'Cancelled' && can('fees.void') && !payments.some(function(p){ return !p.voided_at; })) { %>
+<div class="card">
+    <h3>Cancel this invoice</h3>
+    <p class="muted">For an invoice issued by mistake. It stays on record, marked cancelled, and stops counting.</p>
+    <form method="POST" action="/fees/invoices/<%= invoice.id %>/cancel" class="actions" data-confirm="Cancel invoice <%= invoice.invoice_number %>?">
+        <input type="text" name="reason" placeholder="Reason" required maxlength="200" style="flex:1; min-width:200px;">
+        <button class="btn btn-danger" type="submit">Cancel invoice</button>
+    </form>
+</div>
+<% } %>
 <%- include('../partials/footer') %>
