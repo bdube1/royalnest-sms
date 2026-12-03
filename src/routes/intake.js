@@ -34,8 +34,11 @@ const upload = multer({
  * variable on both ends.
  */
 function requireApiKey(req, res, next) {
-    const key = req.header('X-API-Key');
-    if (!key || key !== process.env.INTAKE_API_KEY) {
+    const key = req.header('X-API-Key') || '';
+    const expected = process.env.INTAKE_API_KEY || '';
+    const a = crypto.createHash('sha256').update(key).digest();
+    const b = crypto.createHash('sha256').update(expected).digest();
+    if (!key || !expected || !crypto.timingSafeEqual(a, b)) {
         return res.status(401).json({ error: 'Invalid or missing API key.' });
     }
     next();

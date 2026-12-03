@@ -37,6 +37,14 @@ const app = express();
 app.set('trust proxy', 1);
 
 app.set('view engine', 'ejs');
+
+// JSON that is safe inside a <script> block: escapes the characters
+// that could close the script tag or start an HTML comment, so a
+// value typed on the public Apply form (a class name, for example)
+// can never run as code on a staff page.
+app.locals.jsonForScript = (value) => JSON.stringify(value === undefined ? null : value)
+    .replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026')
+    .replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
 app.set('views', path.join(__dirname, 'views'));
 
 app.use(helmet({

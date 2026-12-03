@@ -36,6 +36,11 @@ async function attachUser(req, res, next) {
         req.user = null;
         return next();
     }
+    // A parent's session is never a staff session (older sessions without a type still work until they expire).
+    if (payload.typ && payload.typ !== 'staff') {
+        req.user = null;
+        return next();
+    }
 
     try {
         const result = await pool.query(

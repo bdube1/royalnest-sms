@@ -47,7 +47,21 @@ router.get('/', async (req, res) => {
 });
 
 // ---------- New draft ----------
-router.get('/students/:studentId/new', async (req, res) => {
+// The class a student is in, looked up from the database (never trusted from the request).
+async function studentClass(req) {
+    const student = (await pool.query('SELECT class FROM students WHERE id = $1', [req.params.studentId])).rows[0];
+    return student ? student.class : null;
+}
+
+// The class of the student a report belongs to.
+async function reportClass(req) {
+    const row = (await pool.query(
+        'SELECT s.class FROM progress_reports pr JOIN students s ON s.id = pr.student_id WHERE pr.id = $1', [req.params.id]
+    )).rows[0];
+    return row ? row.class : null;
+}
+
+router.get('/students/:studentId/new', requireOwnClass(studentClass), async (req, res) => {
     const student = (await pool.query('SELECT * FROM students WHERE id = $1', [req.params.studentId])).rows[0];
     if (!student) {
         return res.status(404).render('error', { message: 'Student not found.' });
@@ -95,7 +109,7 @@ router.post('/students/:studentId', requireOwnClass(async (req) => {
 });
 
 // ---------- View / Edit a specific report ----------
-router.get('/:id', async (req, res) => {
+router.get('/:id', requireOwnClass(reportClass), async (req, res) => {
     const report = (await pool.query('SELECT * FROM progress_reports WHERE id = $1', [req.params.id])).rows[0];
     if (!report) {
         return res.status(404).render('error', { message: 'Report not found.' });

@@ -45,7 +45,7 @@
 <div class="card">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
         <h3 style="margin:0;"><%= group.class %> — <%= group.term %></h3>
-        <form method="POST" action="/fees/structures/generate" onsubmit="return confirm('Generate or update invoices for every active student in ' + <%- JSON.stringify(group.class) %> + ', ' + <%- JSON.stringify(group.term) %> + '? This will not duplicate charges already on a student\'s invoice.');">
+        <form method="POST" action="/fees/structures/generate" onsubmit="return confirm('Generate or update invoices for every active student in ' + <%= JSON.stringify(group.class) %> + ', ' + <%= JSON.stringify(group.term) %> + '? This will not duplicate charges already on a student\'s invoice.');">
             <input type="hidden" name="class" value="<%= group.class %>">
             <input type="hidden" name="term" value="<%= group.term %>">
             <button type="submit" class="btn btn-pink">Generate / Update Invoices</button>

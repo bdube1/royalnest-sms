@@ -35,7 +35,7 @@
 </form>
 
 <script>
-    var studentClass = <%- JSON.stringify(student.class || '') %>;
+    var studentClass = <%- jsonForScript(student.class || '') %>;
 
     document.getElementById('add-row-btn').addEventListener('click', function() {
         var container = document.getElementById('line-items');

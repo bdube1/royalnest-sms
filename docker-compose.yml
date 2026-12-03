@@ -15,8 +15,10 @@ services:
     restart: unless-stopped
     depends_on:
       - db
+    # Only reachable from the server itself; Caddy serves it on
+    # admin.royalnest.co.zw and portal.royalnest.co.zw over HTTPS.
     ports:
-      - "7811:3000"
+      - "127.0.0.1:7811:3000"
     environment:
       DB_HOST: db
       DB_PORT: 5432
