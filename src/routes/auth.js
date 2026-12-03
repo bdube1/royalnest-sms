@@ -71,7 +71,7 @@ router.post('/login', async (req, res) => {
     const maxAge = remember_me ? REMEMBER_ME_DAYS * 24 * 60 * 60 * 1000 : SESSION_HOURS * 60 * 60 * 1000;
 
     const token = jwt.sign(
-        { id: user.id, email: user.email, role: user.role, display_name: user.display_name },
+        { typ: 'staff', id: user.id, email: user.email, role: user.role, display_name: user.display_name },
         JWT_SECRET,
         { expiresIn }
     );

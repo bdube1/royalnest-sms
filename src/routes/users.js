@@ -6,8 +6,31 @@ const { logAction, diff } = require('../services/audit');
 const { getClassOptions } = require('../services/fees');
 const { requireAuth, requireRole } = require('../middleware/auth');
 
+const jwt = require('jsonwebtoken');
+
 const router = express.Router();
 router.use(requireAuth);
+
+// A new temporary password is shown once, on the next page only. It travels in a short-lived,
+// signed, httpOnly cookie rather than the address bar, so it never lands in browser history,
+// server logs or a Referer header.
+const TEMP_PW_COOKIE = 'royalnest_temp_pw';
+function showTempPasswordOnce(req, res, tempPassword) {
+    const token = jwt.sign({ typ: 'temp_pw', pw: tempPassword }, process.env.JWT_SECRET, { expiresIn: '2m' });
+    res.cookie(TEMP_PW_COOKIE, token, { httpOnly: true, secure: req.secure, sameSite: 'strict', path: '/users', maxAge: 2 * 60 * 1000 });
+    res.redirect('/users?saved=1');
+}
+function takeTempPassword(req, res) {
+    const token = req.cookies?.[TEMP_PW_COOKIE];
+    if (!token) return null;
+    res.clearCookie(TEMP_PW_COOKIE, { path: '/users' });
+    try {
+        const payload = jwt.verify(token, process.env.JWT_SECRET);
+        return payload.typ === 'temp_pw' ? payload.pw : null;
+    } catch (err) {
+        return null;
+    }
+}
 router.use(requireRole('admin'));
 
 router.get('/', async (req, res) => {
@@ -27,7 +50,7 @@ router.get('/', async (req, res) => {
 
     res.render('users/index', {
         users, classOptions: await getClassOptions(),
-        saved: req.query.saved === '1', tempPassword: req.query.temp_password || null,
+        saved: req.query.saved === '1', tempPassword: takeTempPassword(req, res),
     });
 });
 
@@ -57,7 +80,7 @@ router.post('/', async (req, res) => {
     );
     await logAction(req, 'create', 'user', result.rows[0].id, display_name, { role: { before: '', after: role } });
 
-    res.redirect(`/users?saved=1&temp_password=${encodeURIComponent(tempPassword)}`);
+    showTempPasswordOnce(req, res, tempPassword);
 });
 
 router.post('/:id/classes', async (req, res) => {
@@ -151,7 +174,7 @@ router.post('/:id/reset-password', async (req, res) => {
     await logAction(req, 'update', 'user', user.id, user.display_name, {
         password: { before: '(hidden)', after: '(reset by admin)' },
     });
-    res.redirect(`/users?saved=1&temp_password=${encodeURIComponent(tempPassword)}`);
+    showTempPasswordOnce(req, res, tempPassword);
 });
 
 router.post('/:id/toggle-active', async (req, res) => {

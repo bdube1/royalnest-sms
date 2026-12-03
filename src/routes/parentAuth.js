@@ -56,7 +56,7 @@ router.post('/login', async (req, res) => {
     const expiresIn = remember_me ? `${REMEMBER_ME_DAYS}d` : `${SESSION_HOURS}h`;
     const maxAge = remember_me ? REMEMBER_ME_DAYS * 24 * 60 * 60 * 1000 : SESSION_HOURS * 60 * 60 * 1000;
 
-    const token = jwt.sign({ id: parent.id, email: parent.email }, JWT_SECRET, { expiresIn });
+    const token = jwt.sign({ typ: 'parent', id: parent.id, email: parent.email }, JWT_SECRET, { expiresIn });
     res.cookie('royalnest_parent_session', token, {
         httpOnly: true,
         // See the matching note in routes/auth.js - tied to the actual

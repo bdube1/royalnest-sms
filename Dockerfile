@@ -13,7 +13,11 @@ COPY . .
 
 # Uploaded documents live outside the image itself, in a mounted
 # volume (see docker-compose.yml) so they survive a container rebuild.
-RUN mkdir -p /app/uploads
+RUN mkdir -p /app/uploads && chown -R node:node /app/uploads
+
+# Run as the unprivileged "node" user, not root: a flaw in the app or a
+# library can then only touch the uploads folder, not the container.
+USER node
 
 EXPOSE 3000
 

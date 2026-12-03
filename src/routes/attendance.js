@@ -49,7 +49,13 @@ router.post('/', requireOwnClass((req) => req.body.class), async (req, res) => {
         return res.status(400).render('error', { message: 'Class and date are required.' });
     }
 
-    const studentIds = [].concat(req.body.student_id || []);
+    // Only students who are really in this class - a teacher's form
+    // for her own class can never mark a child from another class.
+    const submitted = [].concat(req.body.student_id || []).filter(Boolean);
+    const inClass = submitted.length ? (await pool.query(
+        'SELECT id FROM students WHERE class = $1 AND id::text = ANY($2::text[])', [className, submitted]
+    )).rows.map((r) => r.id) : [];
+    const studentIds = submitted.filter((id) => inClass.includes(id));
 
     let recorded = 0;
     for (const studentId of studentIds) {
