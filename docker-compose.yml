@@ -27,6 +27,7 @@ services:
       DB_PASSWORD: ${DB_PASSWORD}
       JWT_SECRET: ${JWT_SECRET}
       INTAKE_API_KEY: ${INTAKE_API_KEY}
+      PORTAL_URL: ${PORTAL_URL:-}
 
       # SMTP / Email
       SMTP_HOST: ${SMTP_HOST}

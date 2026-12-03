@@ -67,7 +67,9 @@ async function sendParentPortalInvite(parent, req) {
     await pool.query('UPDATE parents SET reset_token = $1, reset_token_expires = $2 WHERE id = $3', [token, expires, parent.id]);
 
     const { PARENT_PORTAL_BASE_PATH } = require('../middleware/parentAuth');
-    const inviteUrl = `${req.protocol}://${req.get('host')}${PARENT_PORTAL_BASE_PATH}/set-password/${token}`;
+    // Invites are sent from the staff site, but the link must open the Parent Portal's own address.
+    const portalBase = (process.env.PORTAL_URL || `${req.protocol}://${req.get('host')}`).replace(/\/+$/, '');
+    const inviteUrl = `${portalBase}${PARENT_PORTAL_BASE_PATH}/set-password/${token}`;
     await sendPasswordResetEmail(parent.email, inviteUrl);
     return inviteUrl;
 }
