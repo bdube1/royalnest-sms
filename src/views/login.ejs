@@ -1,6 +1,6 @@
 <%- include('partials/auth-top', { pageTitle: 'Staff sign in', portal: 'staff' }) %>
-<div class="hello">Hello!<span class="greet" data-greet>Welcome back</span></div>
-<h2><span class="accent">Login</span> Your Account</h2>
+<h2>Welcome back</h2>
+<p class="lead">Sign in to the Royal Nest staff portal.</p>
 <% if (error) { %><div class="error"><%= error %></div><% } %>
 <form method="POST" action="/login">
     <label for="email">Email</label>
