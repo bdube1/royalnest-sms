@@ -213,5 +213,13 @@ html[data-theme="dark"] body { background: #070B1D; }
     .row { font-size: 13.5px; margin: -2px 0 20px; }
     .submit { padding: 15px; font-size: 15px; border-radius: 13px; }
     .staff .submit { font-size: 14px; }
+    /* narrower, centred form on phones */
+    .form-wrap { max-width: 330px; width: 100%; margin: 0 auto; align-items: stretch; }
+    .title-row { justify-content: center; }
+    .form-wrap h2, .form-wrap .lead { text-align: center; }
+    .form-wrap .alt { text-align: center; }
+    .m-brand { justify-content: center; text-align: left; }
+    .staff .m-head { justify-content: center; align-items: center; }
+    .staff .m-eggs { display: none; }
     .m-foot { display: block; text-align: center; font-size: 12px; color: var(--muted); padding-top: 24px; opacity: .85; }
 }
